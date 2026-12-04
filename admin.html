@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14291d">
+<meta name="robots" content="noindex, nofollow">
+<title>Vivências da Thata · Área da terapeuta</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<style>
+  .adm h2{font-family:var(--font-display);font-size:1.9rem;margin:18px 0 6px;font-weight:600}
+  .lista{display:grid;gap:12px;margin-top:14px}
+  .linha{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;border:1px solid rgba(207,169,79,.4);background:rgba(15,31,22,.55);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+  .linha .av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:1.3rem;color:var(--ink-on-gold);background:linear-gradient(135deg,var(--gold-300),var(--gold-500))}
+  .linha .tx{flex:1;min-width:0}
+  .linha .tx b{display:block;font-size:1.02rem}
+  .linha .tx small{display:block;color:var(--cream-300);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill{font-size:.72rem;padding:3px 9px;border-radius:999px;border:1px solid rgba(230,204,133,.5);color:var(--gold-300);white-space:nowrap}
+  .pill.off{color:var(--erro);border-color:rgba(240,165,143,.5)}
+  .painel{margin-top:18px;padding:20px 16px;border-radius:22px;border:1px solid rgba(207,169,79,.45);background:linear-gradient(165deg,rgba(248,237,223,.08),rgba(248,237,223,.03))}
+  .painel h3{font-family:var(--font-display);font-size:1.5rem;margin:0 0 12px;font-weight:600}
+  .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .item{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px;border-radius:14px;background:rgba(15,31,22,.6);border:1px solid rgba(207,169,79,.25);margin-top:8px}
+  .item .t{min-width:0}
+  .item .t b{display:block;font-size:.95rem;overflow:hidden;text-overflow:ellipsis}
+  .item .t small{color:var(--cream-300);font-size:.78rem}
+  .item .bts{display:flex;gap:4px;align-items:center}
+  .mini{background:none;border:1px solid rgba(207,169,79,.4);color:var(--gold-300);border-radius:10px;min-width:36px;height:36px;font:inherit;font-size:.9rem;cursor:pointer;padding:0 8px}
+  .sw{position:relative;width:50px;height:30px;border-radius:999px;border:0;background:rgba(248,237,223,.18);cursor:pointer;flex:none}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--cream-300);transition:left .2s}
+  .sw.on{background:var(--moss-600)}.sw.on::after{left:23px;background:var(--gold-300)}
+  .secao-t{font-size:.76rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-300);margin:18px 0 0}
+  .copiar{white-space:pre-wrap;background:rgba(15,31,22,.75);border:1px dashed rgba(207,169,79,.5);border-radius:14px;padding:12px;font-size:.9rem;color:var(--cream-100);margin:10px 0 0}
+  dialog{width:min(560px,94vw);max-height:90vh;border:1px solid rgba(207,169,79,.5);border-radius:22px;background:var(--forest-900);color:var(--cream-100);padding:20px 16px}
+  dialog::backdrop{background:rgba(5,12,8,.8)}
+  dialog h3{font-family:var(--font-display);font-size:1.5rem;margin:0 0 12px}
+  .dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .prog{font-size:.85rem;color:var(--cream-300);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap adm">
+  <div id="tela-carregando" class="carregando">Abrindo a área da terapeuta…</div>
+
+  <section id="tela-login" hidden>
+    <header class="hero"><div class="logo-arch mini"><div class="inner"><img src="img/logo.jpg" alt="Vivências da Thata"></div></div><h1 style="margin-top:20px;font-size:2.1rem">Área da <em>terapeuta</em></h1></header>
+    <div class="bloco">
+      <form class="form" id="f-login">
+        <label>E-mail <input id="a-email" type="email" autocomplete="username" required></label>
+        <label>Senha <input id="a-senha" type="password" autocomplete="current-password" required></label>
+        <p class="msg erro" id="a-erro" hidden></p>
+        <button class="btn" type="submit">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="tela-painel" hidden>
+    <div class="topo"><div class="logo-arch mini" style="width:64px;margin:0"><div class="inner"><img src="img/logo.jpg" alt=""></div></div><button class="sair" id="sair">Sair</button></div>
+    <div id="v-lista">
+      <h2>Minhas consulentes</h2>
+      <button class="btn" id="b-nova" style="margin-top:10px">+ Nova consulente</button>
+      <div class="lista" id="lista"></div>
+    </div>
+    <div id="v-detalhe" hidden></div>
+  </section>
+</div>
+
+<dialog id="dlg"></dialog>
+
+<script type="module">
+import { sb, $, esc, ICONES, dataBR, DOMINIO_CONSULENTE } from "./comum.js";
+import { SUPABASE_URL } from "./config.js";
+import { MODELOS, TIPOS } from "./modelos.js";
+
+const PORTAL = new URL("./", location.href).href;
+const telas = ["carregando", "login", "painel"];
+const mostrar = (t) => telas.forEach((n) => ($("#tela-" + n).hidden = n !== t));
+const dlg = $("#dlg");
+
+$("#f-login").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("#a-erro").hidden = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $("#a-email").value.trim(), password: $("#a-senha").value });
+  if (error) { $("#a-erro").textContent = "E-mail ou senha não conferem."; $("#a-erro").hidden = false; return; }
+  iniciar();
+});
+$("#sair").onclick = async () => { await sb.auth.signOut(); mostrar("login"); };
+
+async function chamar(acao, dados) {
+  const { data, error } = await sb.functions.invoke("admin-consulentes", { body: { acao, ...dados } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).erro || m; } catch {} throw new Error(m); }
+  if (data?.erro) throw new Error(data.erro);
+  return data;
+}
+
+async function iniciar() {
+  mostrar("carregando");
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return mostrar("login");
+  const { data: p } = await sb.from("perfis").select("papel").eq("id", session.user.id).maybeSingle();
+  if (p?.papel !== "admin") { await sb.auth.signOut(); $("#a-erro").textContent = "Esta área é exclusiva da terapeuta."; $("#a-erro").hidden = false; return mostrar("login"); }
+  mostrar("painel"); listar();
+}
+
+/* ---------- Lista ---------- */
+async function listar() {
+  $("#v-detalhe").hidden = true; $("#v-lista").hidden = false;
+  const [{ data: ps }, { data: fs }, { data: its }, { data: pr }] = await Promise.all([
+    sb.from("perfis").select("*").eq("papel", "consulente").order("nome"),
+    sb.from("fichas").select("consulente_id,fase,queixa"),
+    sb.from("itens").select("consulente_id,liberado"),
+    sb.from("progresso").select("consulente_id,feito_em").order("feito_em", { ascending: false }),
+  ]);
+  const ficha = Object.fromEntries((fs || []).map((f) => [f.consulente_id, f]));
+  const ult = {}; (pr || []).forEach((x) => { ult[x.consulente_id] ??= x.feito_em; });
+  const lib = {}; (its || []).forEach((x) => { if (x.liberado) lib[x.consulente_id] = (lib[x.consulente_id] || 0) + 1; });
+  const l = $("#lista"); l.innerHTML = "";
+  if (!ps?.length) l.innerHTML = '<p style="color:var(--cream-300);text-align:center">Nenhuma consulente ainda. Toque em “Nova consulente”.</p>';
+  (ps || []).forEach((p) => {
+    const b = document.createElement("button"); b.className = "linha";
+    const f = ficha[p.id] || {};
+    b.innerHTML = `<span class="av">${esc(p.nome[0] || "?")}</span><span class="tx"><b>${esc(p.nome)}</b><small>${esc(f.fase || f.queixa || "@" + p.usuario)}</small><small>${lib[p.id] || 0} conteúdos liberados${ult[p.id] ? " · ativa em " + dataBR(ult[p.id], { day: "2-digit", month: "2-digit" }) : ""}</small></span>${p.ativo ? "" : '<span class="pill off">pausada</span>'}`;
+    b.onclick = () => detalhe(p.id);
+    l.appendChild(b);
+  });
+}
+
+/* ---------- Nova consulente ---------- */
+const senhaNova = () => { const p = ["luz", "flor", "raiz", "mar", "sol", "lua", "ceu", "rio", "terra", "vento"]; return p[Math.floor(Math.random() * p.length)] + Math.floor(1000 + Math.random() * 9000); };
+const usuarioDe = (n) => n.trim().split(/\s+/)[0].toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+
+$("#b-nova").onclick = () => {
+  dlg.innerHTML = `<h3>Nova consulente</h3><form class="form" id="f-nova">
+    <label>Nome completo <input id="n-completo" required></label>
+    <div class="dois"><label>Primeiro nome (saudação) <input id="n-nome" required></label><label>Usuário <input id="n-usuario" autocapitalize="none" required></label></div>
+    <label>Senha inicial <input id="n-senha" required minlength="6"></label>
+    <div class="dois"><label>Nascimento <input id="n-nasc" type="date"></label><label>Queixa <input id="n-queixa"></label></div>
+    <label>Fase do tratamento <input id="n-fase" placeholder="ex.: 1ª vivência enviada"></label>
+    <label>Observações <textarea id="n-obs"></textarea></label>
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="n-modelo" checked style="width:auto"> Já começar com a primeira vivência (Sentido Biológico)</label>
+    <p class="msg erro" id="n-erro" hidden></p>
+    <button class="btn" type="submit" id="n-ok">Criar acesso</button><button class="link" type="button" id="n-cancela">Cancelar</button></form>`;
+  $("#n-senha").value = senhaNova();
+  $("#n-completo").oninput = () => { const pn = $("#n-completo").value.trim().split(/\s+/)[0] || ""; $("#n-nome").value = pn; $("#n-usuario").value = usuarioDe(pn); };
+  $("#n-cancela").onclick = () => dlg.close();
+  $("#f-nova").onsubmit = async (e) => {
+    e.preventDefault(); const bt = $("#n-ok"); bt.disabled = true; $("#n-erro").hidden = true;
+    try {
+      const r = await chamar("criar", { nome: $("#n-nome").value.trim(), usuario: $("#n-usuario").value.trim(), senha: $("#n-senha").value,
+        ficha: { nome_completo: $("#n-completo").value.trim(), data_nascimento: $("#n-nasc").value || null, queixa: $("#n-queixa").value.trim(), fase: $("#n-fase").value.trim(), observacoes: $("#n-obs").value.trim() } });
+      if ($("#n-modelo").checked) await aplicarModelo(r.id, "sentido_biologico", false);
+      const msg = mensagemAcesso($("#n-nome").value.trim(), r.usuario, $("#n-senha").value);
+      dlg.innerHTML = `<h3>Acesso criado ✨</h3><p style="color:var(--cream-300);margin:0">Os conteúdos ficam <b>ocultos</b> até você liberar. Envie esta mensagem para ela pelo WhatsApp:</p><div class="copiar" id="c-msg">${esc(msg)}</div><div class="acoes"><button class="btn peq" id="c-copiar">Copiar mensagem</button><button class="btn peq sec" id="c-abrir">Abrir a consulente</button></div>`;
+      $("#c-copiar").onclick = () => copiar(msg, $("#c-copiar"));
+      $("#c-abrir").onclick = () => { dlg.close(); detalhe(r.id); };
+      listar();
+    } catch (err) { $("#n-erro").textContent = err.message; $("#n-erro").hidden = false; bt.disabled = false; }
+  };
+  dlg.showModal();
+};
+
+function mensagemAcesso(nome, usuario, senha) {
+  return `Oi, ${nome}! 🌿\n\nSeu Espaço de Vivências está pronto. Acesse pelo link:\n${PORTAL}\n\n👤 Usuário: ${usuario}\n🔑 Senha: ${senha}\n\nSiga a ordem dos conteúdos, no seu tempo. Qualquer dúvida, me chama por aqui. 💛\n\nCom carinho,\nThata`;
+}
+async function copiar(t, bt) { try { await navigator.clipboard.writeText(t); const o = bt.textContent; bt.textContent = "Copiado ✓"; setTimeout(() => (bt.textContent = o), 1600); } catch { prompt("Copie a mensagem:", t); } }
+
+/* ---------- Detalhe ---------- */
+let atual = null;
+async function detalhe(id) {
+  $("#v-lista").hidden = true; const v = $("#v-detalhe"); v.hidden = false; v.innerHTML = '<p class="carregando">Carregando…</p>';
+  const [{ data: p }, { data: f }, { data: its }, { data: pr }] = await Promise.all([
+    sb.from("perfis").select("*").eq("id", id).single(),
+    sb.from("fichas").select("*").eq("consulente_id", id).maybeSingle(),
+    sb.from("itens").select("*").eq("consulente_id", id).order("ordem"),
+    sb.from("progresso").select("*").eq("consulente_id", id),
+  ]);
+  atual = { p, f: f || { consulente_id: id }, its: its || [], pr: pr || [] };
+  const feitos = new Set(atual.pr.filter((x) => x.dia === 0).map((x) => x.item_id));
+  const dias = {}; atual.pr.filter((x) => x.dia > 0).forEach((x) => (dias[x.item_id] = (dias[x.item_id] || 0) + 1));
+
+  let secAnt = null, itensHtml = "";
+  atual.its.forEach((it, i) => {
+    if (it.secao !== secAnt) { itensHtml += `<p class="secao-t">${esc(it.secao)}</p>`; secAnt = it.secao; }
+    const prog = it.tipo === "calendario" ? ` · ${dias[it.id] || 0}/${it.dados?.dias || 21} dias` : feitos.has(it.id) ? " · ✓ concluído" : "";
+    const falta = it.tipo === "pdf" && !it.arquivo && !it.url ? ' · <span style="color:var(--erro)">falta o PDF</span>' : it.tipo === "encontro" && !it.dados?.quando ? ' · <span style="color:var(--erro)">falta a data</span>' : "";
+    itensHtml += `<div class="item"><div class="t"><b>${esc(it.subtitulo ? it.subtitulo + " · " : "")}${esc(it.titulo)}</b><small>${esc(TIPOS[it.tipo] || it.tipo)}${prog}${falta}</small></div><div class="bts">
+      <button class="mini" data-a="sobe" data-i="${i}" aria-label="Subir">↑</button><button class="mini" data-a="desce" data-i="${i}" aria-label="Descer">↓</button><button class="mini" data-a="editar" data-i="${i}">Editar</button>
+      <button class="sw ${it.liberado ? "on" : ""}" data-a="liberar" data-i="${i}" role="switch" aria-checked="${it.liberado}" aria-label="Liberado para ela"></button></div></div>`;
+  });
+
+  v.innerHTML = `<button class="link" id="d-voltar">← Todas as consulentes</button>
+    <h2>${esc(p.nome)} ${p.ativo ? "" : '<span class="pill off">pausada</span>'}</h2><p style="margin:0;color:var(--cream-300);font-size:.9rem">Usuário: <b>${esc(p.usuario)}</b></p>
+    <div class="painel"><h3>Jornada</h3><p style="margin:0;color:var(--cream-300);font-size:.88rem">O botão à direita libera ou oculta cada conteúdo para ela.</p>
+      ${itensHtml || '<p style="color:var(--cream-300)">Nenhum conteúdo ainda.</p>'}
+      <div class="acoes"><button class="btn peq" id="d-add">+ Adicionar etapa</button><button class="btn peq sec" id="d-ver">Ver como ela vê</button></div></div>
+    <div class="painel"><h3>Ficha</h3><form class="form" id="f-ficha">
+      <label>Nome completo <input id="fi-nome" value="${esc(atual.f.nome_completo || "")}"></label>
+      <div class="dois"><label>Nascimento <input type="date" id="fi-nasc" value="${esc(atual.f.data_nascimento || "")}"></label><label>Queixa <input id="fi-queixa" value="${esc(atual.f.queixa || "")}"></label></div>
+      <label>Fase do tratamento <input id="fi-fase" value="${esc(atual.f.fase || "")}"></label>
+      <label>Observações <textarea id="fi-obs">${esc(atual.f.observacoes || "")}</textarea></label>
+      <button class="btn peq" type="submit">Salvar ficha</button><p class="msg ok" id="fi-ok" hidden>Ficha salva ✓</p></form></div>
+    <div class="painel"><h3>Acesso</h3><div class="acoes"><button class="btn peq sec" id="d-senha">Nova senha</button><button class="btn peq sec" id="d-pausa">${p.ativo ? "Pausar acesso" : "Reativar acesso"}</button><button class="btn peq perigo" id="d-apaga">Apagar consulente</button></div></div>`;
+
+  $("#d-voltar").onclick = listar;
+  $("#d-ver").onclick = () => alert("Para ver exatamente como ela vê, abra o portal em uma janela anônima e entre com o usuário e a senha dela.");
+  $("#d-add").onclick = adicionar;
+  v.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => acaoItem(b.dataset.a, +b.dataset.i)));
+  $("#f-ficha").onsubmit = async (e) => {
+    e.preventDefault();
+    const { error } = await sb.from("fichas").upsert({ consulente_id: id, nome_completo: $("#fi-nome").value.trim() || null, data_nascimento: $("#fi-nasc").value || null, queixa: $("#fi-queixa").value.trim() || null, fase: $("#fi-fase").value.trim() || null, observacoes: $("#fi-obs").value.trim() || null, atualizado_em: new Date().toISOString() });
+    if (error) return alert(error.message); $("#fi-ok").hidden = false; setTimeout(() => ($("#fi-ok").hidden = true), 2000);
+  };
+  $("#d-senha").onclick = async () => {
+    const s = prompt("Nova senha para " + p.nome + " (mínimo 6 caracteres):", senhaNova()); if (!s) return;
+    try { await chamar("senha", { id, senha: s }); dlg.innerHTML = `<h3>Senha alterada ✓</h3><div class="copiar">${esc(mensagemAcesso(p.nome, p.usuario, s))}</div><div class="acoes"><button class="btn peq" id="c2">Copiar mensagem</button><button class="link" id="c3">Fechar</button></div>`; $("#c2").onclick = () => copiar(mensagemAcesso(p.nome, p.usuario, s), $("#c2")); $("#c3").onclick = () => dlg.close(); dlg.showModal(); } catch (err) { alert(err.message); }
+  };
+  $("#d-pausa").onclick = async () => { try { await chamar("ativar", { id, ativo: !p.ativo }); detalhe(id); } catch (err) { alert(err.message); } };
+  $("#d-apaga").onclick = async () => {
+    const c = prompt(`Isto apaga ${p.nome}, a jornada, o progresso e os PDFs dela, sem volta.\nPara confirmar, digite o usuário: ${p.usuario}`);
+    if (c !== p.usuario) return; try { await chamar("apagar", { id }); listar(); } catch (err) { alert(err.message); }
+  };
+}
+
+async function acaoItem(a, i) {
+  const its = atual.its, it = its[i];
+  if (a === "liberar") {
+    const lib = !it.liberado;
+    if (lib && it.tipo === "pdf" && !it.arquivo && !it.url) return alert("Antes de liberar, envie o PDF em “Editar”.");
+    const { error } = await sb.from("itens").update({ liberado: lib, liberado_em: lib ? new Date().toISOString() : null }).eq("id", it.id);
+    if (error) return alert(error.message);
+  } else if (a === "sobe" || a === "desce") {
+    const j = a === "sobe" ? i - 1 : i + 1; if (j < 0 || j >= its.length) return;
+    const o = its.map((x) => x.id); [o[i], o[j]] = [o[j], o[i]];
+    await Promise.all(o.map((idx, k) => sb.from("itens").update({ ordem: (k + 1) * 10 }).eq("id", idx)));
+  } else if (a === "editar") return editar(it);
+  detalhe(atual.p.id);
+}
+
+/* ---------- Adicionar etapa ---------- */
+function adicionar() {
+  dlg.innerHTML = `<h3>Adicionar etapa</h3><p style="color:var(--cream-300);margin:0 0 6px;font-size:.9rem">Modelos prontos (entram ocultos até você liberar):</p>
+    <div class="lista">${Object.entries(MODELOS).map(([k, m]) => `<button class="linha" data-m="${k}"><span class="tx"><b>${esc(m.nome)}</b></span></button>`).join("")}</div>
+    <p style="color:var(--cream-300);margin:18px 0 6px;font-size:.9rem">Ou um conteúdo avulso:</p>
+    <div class="acoes">${Object.entries(TIPOS).map(([k, t]) => `<button class="btn peq sec" data-t="${k}">${esc(t)}</button>`).join("")}</div>
+    <button class="link" id="ad-x" style="margin-top:12px">Cancelar</button>`;
+  dlg.querySelectorAll("[data-m]").forEach((b) => (b.onclick = async () => { b.disabled = true; await aplicarModelo(atual.p.id, b.dataset.m); dlg.close(); detalhe(atual.p.id); }));
+  dlg.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => editar({ consulente_id: atual.p.id, tipo: b.dataset.t, secao: atual.its.at(-1)?.secao || "Minha jornada", titulo: "", dados: {} })));
+  $("#ad-x").onclick = () => dlg.close();
+  if (!dlg.open) dlg.showModal();
+}
+
+async function aplicarModelo(cid, chave) {
+  const { data: ult } = await sb.from("itens").select("ordem").eq("consulente_id", cid).order("ordem", { ascending: false }).limit(1);
+  let ordem = (ult?.[0]?.ordem || 0) + 10;
+  const linhas = MODELOS[chave].itens().map((x) => ({ consulente_id: cid, liberado: false, dados: {}, ...x, ordem: (ordem += 10) }));
+  const { error } = await sb.from("itens").insert(linhas);
+  if (error) alert("Erro ao aplicar o modelo: " + error.message);
+}
+
+/* ---------- Editor de item ---------- */
+function editar(it) {
+  const d = it.dados || {}, novo = !it.id;
+  const quandoLocal = d.quando ? new Date(new Date(d.quando).getTime() - 3 * 3600e3).toISOString().slice(0, 16) : "";
+  dlg.innerHTML = `<h3>${novo ? "Novo conteúdo" : "Editar conteúdo"}</h3><form class="form" id="f-it">
+    <label>Tipo <select id="e-tipo">${Object.entries(TIPOS).map(([k, t]) => `<option value="${k}" ${k === it.tipo ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+    <label>Seção (título do bloco) <input id="e-secao" value="${esc(it.secao || "")}" required></label>
+    <label>Rótulo pequeno (opcional) <input id="e-sub" value="${esc(it.subtitulo || "")}"></label>
+    <label>Título <input id="e-titulo" value="${esc(it.titulo || "")}" required></label>
+    <label>Texto <textarea id="e-desc">${esc(it.descricao || "")}</textarea></label>
+    <label data-p="pdf">Arquivo PDF ${it.arquivo ? "(já enviado ✓ — envie outro para trocar)" : ""} <input type="file" id="e-arq" accept="application/pdf"></label>
+    <label data-p="audio meditacao video pdf texto">Link (YouTube ou outro)${it.tipo === "pdf" ? " — opcional se enviar o PDF" : ""} <input id="e-url" value="${esc(it.url || "")}" inputmode="url"></label>
+    <label data-p="audio meditacao video imagem">Imagem (endereço; ex.: img/capa-meditacao.jpg) <input id="e-capa" value="${esc(it.capa || "")}"></label>
+    <label data-p="encontro">Data e hora (Brasília) <input type="datetime-local" id="e-quando" value="${esc(quandoLocal)}"></label>
+    <label data-p="calendario">Número de dias <input type="number" id="e-dias" min="1" max="60" value="${esc(d.dias || 21)}"></label>
+    <label data-p="calendario">Afirmação <textarea id="e-afirm">${esc(d.afirmacao || "")}</textarea></label>
+    <label data-p="pdf audio meditacao video relato texto">Texto do botão (opcional) <input id="e-botao" value="${esc(d.botao || "")}"></label>
+    <p class="msg erro" id="e-erro" hidden></p>
+    <button class="btn" type="submit" id="e-ok">Salvar</button>
+    ${novo ? "" : '<button class="btn peq perigo" type="button" id="e-apaga" style="width:100%">Apagar este conteúdo</button>'}
+    <button class="link" type="button" id="e-x">Cancelar</button></form>`;
+  const vis = () => { const t = $("#e-tipo").value; dlg.querySelectorAll("[data-p]").forEach((l) => (l.hidden = !l.dataset.p.split(" ").includes(t))); };
+  $("#e-tipo").onchange = vis; vis();
+  $("#e-x").onclick = () => dlg.close();
+  if (!novo) $("#e-apaga").onclick = async () => {
+    if (!confirm("Apagar este conteúdo e o progresso dela nele?")) return;
+    if (it.arquivo) await sb.storage.from("materiais").remove([it.arquivo]);
+    await sb.from("itens").delete().eq("id", it.id); dlg.close(); detalhe(atual.p.id);
+  };
+  $("#f-it").onsubmit = async (e) => {
+    e.preventDefault(); const bt = $("#e-ok"); bt.disabled = true; bt.textContent = "Salvando…"; $("#e-erro").hidden = true;
+    try {
+      const tipo = $("#e-tipo").value, nd = { ...d };
+      const set = (k, v) => (v === "" || v == null ? delete nd[k] : (nd[k] = v));
+      set("botao", $("#e-botao").value.trim());
+      if (tipo === "encontro") set("quando", $("#e-quando").value ? new Date($("#e-quando").value + ":00-03:00").toISOString() : "");
+      if (tipo === "calendario") { set("dias", +$("#e-dias").value || 21); set("afirmacao", $("#e-afirm").value.trim()); }
+      const reg = { consulente_id: it.consulente_id, tipo, secao: $("#e-secao").value.trim(), subtitulo: $("#e-sub").value.trim() || null, titulo: $("#e-titulo").value.trim(), descricao: $("#e-desc").value.trim() || null, url: $("#e-url").value.trim() || null, capa: $("#e-capa").value.trim() || null, dados: nd };
+      const arq = $("#e-arq").files[0];
+      if (arq) {
+        if (arq.size > 20 * 1024 * 1024) throw new Error("O PDF precisa ter até 20 MB.");
+        const nome = `${it.consulente_id}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.pdf`;
+        const { error: eu } = await sb.storage.from("materiais").upload(nome, arq, { contentType: "application/pdf" });
+        if (eu) throw new Error("Falha ao enviar o PDF: " + eu.message);
+        if (it.arquivo) await sb.storage.from("materiais").remove([it.arquivo]);
+        reg.arquivo = nome;
+      }
+      if (novo) {
+        const max = Math.max(0, ...atual.its.map((x) => x.ordem));
+        const { error } = await sb.from("itens").insert({ ...reg, ordem: max + 10, liberado: false }); if (error) throw error;
+      } else { const { error } = await sb.from("itens").update(reg).eq("id", it.id); if (error) throw error; }
+      dlg.close(); detalhe(atual.p.id);
+    } catch (err) { $("#e-erro").textContent = err.message; $("#e-erro").hidden = false; bt.disabled = false; bt.textContent = "Salvar"; }
+  };
+  if (!dlg.open) dlg.showModal();
+}
+
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") mostrar("login"); });
+iniciar();
+</script>
+</body>
+</html>
