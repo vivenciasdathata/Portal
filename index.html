@@ -42,7 +42,7 @@
 
   <!-- JORNADA -->
   <section id="tela-jornada" hidden>
-    <div class="topo"><span></span><button class="sair" id="sair">Sair</button></div>
+    <div class="topo"><button class="sair" id="b-senha">Minha senha</button><button class="sair" id="sair">Sair</button></div>
     <header class="hero">
       <div id="flor-jornada"></div>
       <div class="logo-arch"><div class="inner"><img src="img/logo.jpg" alt="Vivências da Thata, Terapeuta Integrativa" width="620" height="620"></div></div>
@@ -58,13 +58,30 @@
       <p class="sub">Terapeuta Integrativa</p>
     </footer>
   </section>
+
+  <!-- TROCAR SENHA -->
+  <section id="tela-senha" hidden>
+    <div class="topo"><button class="sair" id="senha-voltar">← Voltar</button><span></span></div>
+    <div class="bloco" style="margin-top:28px">
+      <h3>Trocar minha senha</h3>
+      <p>Escolha uma senha fácil de lembrar para você e difícil de adivinhar para os outros.</p>
+      <form class="form" id="form-senha" autocomplete="on">
+        <label>Senha atual <input id="s-atual" type="password" autocomplete="current-password" required></label>
+        <label>Nova senha (mínimo 6 caracteres) <input id="s-nova" type="password" autocomplete="new-password" minlength="6" required></label>
+        <label>Repita a nova senha <input id="s-nova2" type="password" autocomplete="new-password" minlength="6" required></label>
+        <p class="msg erro" id="s-erro" hidden></p>
+        <p class="msg ok" id="s-ok" hidden>Senha alterada com sucesso ✓ Use a nova senha no próximo acesso.</p>
+        <button class="btn" type="submit" id="s-salvar">Salvar nova senha</button>
+      </form>
+    </div>
+  </section>
 </div>
 
 <script type="module">
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, FLOR, ampliar, dataBR, WHATSAPP } from "./comum.js";
 
 $("#flor-login").outerHTML = FLOR; $("#flor-jornada").outerHTML = FLOR;
-const telas = ["carregando", "login", "jornada"];
+const telas = ["carregando", "login", "jornada", "senha"];
 const mostrar = (t) => telas.forEach((n) => ($("#tela-" + n).hidden = n !== t));
 
 $("#l-ajuda").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Olá, Thata! Preciso de ajuda para entrar no meu Espaço de Vivências.")}`;
@@ -79,6 +96,23 @@ $("#form-login").addEventListener("submit", async (e) => {
   btn.disabled = false; btn.textContent = "Entrar";
   if (error) { erro.textContent = "Usuário ou senha não conferem. Confira e tente de novo."; erro.hidden = false; return; }
   iniciar();
+});
+$("#b-senha").onclick = () => { $("#form-senha").reset(); $("#s-erro").hidden = true; $("#s-ok").hidden = true; mostrar("senha"); window.scrollTo(0, 0); };
+$("#senha-voltar").onclick = () => mostrar("jornada");
+$("#form-senha").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const erro = $("#s-erro"), ok = $("#s-ok"), btn = $("#s-salvar"), nova = $("#s-nova").value;
+  erro.hidden = true; ok.hidden = true;
+  if (nova !== $("#s-nova2").value) { erro.textContent = "As duas novas senhas não estão iguais."; erro.hidden = false; return; }
+  if (nova.length < 6) { erro.textContent = "A nova senha precisa ter pelo menos 6 caracteres."; erro.hidden = false; return; }
+  btn.disabled = true; btn.textContent = "Salvando…";
+  const { data: { user } } = await sb.auth.getUser();
+  const conf = await sb.auth.signInWithPassword({ email: user.email, password: $("#s-atual").value });
+  if (conf.error) { btn.disabled = false; btn.textContent = "Salvar nova senha"; erro.textContent = "A senha atual não confere."; erro.hidden = false; return; }
+  const { error } = await sb.auth.updateUser({ password: nova });
+  btn.disabled = false; btn.textContent = "Salvar nova senha";
+  if (error) { erro.textContent = /different|same/i.test(error.message) ? "A nova senha precisa ser diferente da atual." : /weak|short/i.test(error.message) ? "Essa senha é muito fraca. Tente uma mais longa." : "Não consegui trocar agora. Tente de novo em instantes."; erro.hidden = false; return; }
+  $("#form-senha").reset(); ok.hidden = false;
 });
 $("#sair").onclick = async () => { await sb.auth.signOut(); location.hash = ""; mostrar("login"); };
 
