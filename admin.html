@@ -269,7 +269,7 @@ function editar(it) {
     <label>Rótulo pequeno (opcional) <input id="e-sub" value="${esc(it.subtitulo || "")}"></label>
     <label>Título <input id="e-titulo" value="${esc(it.titulo || "")}" required></label>
     <label>Texto <textarea id="e-desc">${esc(it.descricao || "")}</textarea></label>
-    <label data-p="pdf">Arquivo PDF ${it.arquivo ? "(já enviado ✓ — envie outro para trocar)" : ""} <input type="file" id="e-arq" accept="application/pdf"></label>
+    <label data-p="pdf">Arquivo PDF ${it.arquivo ? "(já enviado ✓ — envie outro para trocar)" : ""} <input type="file" id="e-arq" accept="application/pdf,.pdf,application/octet-stream"></label>
     <label data-p="audio meditacao video pdf texto">Link (YouTube ou outro)${it.tipo === "pdf" ? " — opcional se enviar o PDF" : ""} <input id="e-url" value="${esc(it.url || "")}" inputmode="url"></label>
     <label data-p="audio meditacao video imagem">Imagem (endereço; ex.: img/capa-meditacao.jpg) <input id="e-capa" value="${esc(it.capa || "")}"></label>
     <label data-p="encontro">Data e hora (Brasília) <input type="datetime-local" id="e-quando" value="${esc(quandoLocal)}"></label>
@@ -300,8 +300,12 @@ function editar(it) {
       const arq = $("#e-arq").files[0];
       if (arq) {
         if (arq.size > 20 * 1024 * 1024) throw new Error("O PDF precisa ter até 20 MB.");
+        const bytes = await arq.arrayBuffer();
+        const cab = new TextDecoder().decode(new Uint8Array(bytes.slice(0, 1024)));
+        if (!cab.includes("%PDF")) throw new Error("Esse arquivo não parece ser um PDF. Confira se escolheu o arquivo certo.");
+        const pdf = new Blob([bytes], { type: "application/pdf" }); // garante o tipo mesmo se o nome não tiver ".pdf"
         const nome = `${it.consulente_id}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.pdf`;
-        const { error: eu } = await sb.storage.from("materiais").upload(nome, arq, { contentType: "application/pdf" });
+        const { error: eu } = await sb.storage.from("materiais").upload(nome, pdf, { contentType: "application/pdf" });
         if (eu) throw new Error("Falha ao enviar o PDF: " + eu.message);
         if (it.arquivo) await sb.storage.from("materiais").remove([it.arquivo]);
         reg.arquivo = nome;
