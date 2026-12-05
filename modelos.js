@@ -2,6 +2,13 @@
 // Cada função devolve a lista de itens (sem consulente_id/ordem, que o painel completa).
 
 export const MODELOS = {
+  investigacao: {
+    nome: "Fase 1 — Sua queixa e o nosso caminho",
+    itens: () => [
+      { secao: "Investigação", tipo: "texto", fase: 1, subtitulo: "Nosso ponto de partida", titulo: "Sua queixa e o nosso caminho", descricao: "[Escreva aqui, com as suas palavras, o que a consulente trouxe como queixa e a proposta de como seguiremos juntas no trabalho integrativo. Lembre-se: ela vai ler este texto.]", dados: { eyebrow_secao: "Fase 1" } },
+      { secao: "Investigação", tipo: "pdf", fase: 1, modo: "consultar", subtitulo: "Proposta de acompanhamento", titulo: "Meu plano integrativo", descricao: "O caminho que vamos percorrer juntas, preparado especialmente para você.", dados: { botao: "Abrir meu plano" } },
+    ],
+  },
   sentido_biologico: {
     nome: "Primeira vivência — Sentido Biológico",
     itens: () => [

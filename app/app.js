@@ -2,6 +2,9 @@
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js";
 
 /* ---------------- Metodologia ---------------- */
+const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
 const FASES = [
   { n: 1, nome: "Investigação", desc: "Escuta da queixa, da história e do contexto." },
   { n: 2, nome: "Liberação e ressignificação", desc: "Acolhimento de experiências e reconhecimento de padrões." },
@@ -183,8 +186,8 @@ function telaFase(n) {
 }
 
 function telaBiblioteca() {
-  const its = S.itens.filter((i) => i.modo && (S.filtro === "Todas" || (i.dimensoes || []).includes(S.filtro)));
-  const dimsUsadas = DIMENSOES.filter((d) => S.itens.some((i) => (i.dimensoes || []).includes(d)));
+  const its = S.itens.filter((i) => i.modo && (!MOSTRAR_DIMENSOES || S.filtro === "Todas" || (i.dimensoes || []).includes(S.filtro)));
+  const dimsUsadas = MOSTRAR_DIMENSOES ? DIMENSOES.filter((d) => S.itens.some((i) => (i.dimensoes || []).includes(d))) : [];
   const icModo = { consultar: I.doc, compreender: I.olho, vivenciar: I.lotus };
   moldura("biblioteca", `<h1 class="tela-titulo">Biblioteca</h1><p class="tela-sub">O guia permite consultar; o vídeo, compreender; a meditação, vivenciar.</p>
     ${dimsUsadas.length ? `<div class="chips" role="group" aria-label="Filtrar por dimensão">${["Todas", ...dimsUsadas].map((d) => `<button class="chip ${S.filtro === d ? "on" : ""}" data-d="${esc(d)}">${esc(d)}</button>`).join("")}</div>` : ""}
@@ -289,7 +292,7 @@ function fmtT(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60
 function telaItem(id) {
   const it = S.itens.find((i) => i.id === id); if (!it) return (location.hash = "#/inicio");
   const d = it.dados || {}, f = FASES.find((x) => x.n === faseDo(it));
-  const tags = [...(it.dimensoes || [])].map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+  const tags = MOSTRAR_DIMENSOES ? [...(it.dimensoes || [])].map((t) => `<span class="tag">${esc(t)}</span>`).join("") : "";
   const cabec = `${it.subtitulo ? `<p class="eyebrow" style="margin:0">${esc(it.subtitulo)}</p>` : ""}<h1>${esc(it.titulo)}</h1>${tags ? `<div class="tags">${tags}</div>` : ""}`;
   const txt = it.descricao ? `<p class="txt">${esc(it.descricao)}</p>` : "";
   let corpo = "";
@@ -304,6 +307,15 @@ function telaItem(id) {
       const yid = idYouTube(it.url);
       corpo = `${cabec}<div class="yt" id="yt"><button class="capa" id="yt-capa" aria-label="Iniciar" style="background-image:url('${esc(it.capa ? caminho(it.capa) : `https://i.ytimg.com/vi/${yid}/hqdefault.jpg`)}')"><span class="play">${ICONES.play}</span></button></div>
         <p class="dica-yt">Toca aqui mesmo, sem sair do app. 🎧</p>${txt}`;
+    }
+    const calM = it.tipo === "meditacao" ? S.itens.find((i) => i.tipo === "calendario" && faseDo(i) === faseDo(it)) : null;
+    if (calM) {
+      const tot = +calM.dados?.dias || 21, n = diasFeitos(calM);
+      corpo += `<div class="bloco" id="medcal" style="margin:0 0 16px;padding:18px 16px"><p class="eyebrow" style="margin:0">Minha jornada de ${tot} dias</p>
+        <h3 style="margin:4px 0 10px" id="mc-tit">${n >= tot ? "Jornada concluída ✨" : `Dia ${n + 1} de ${tot}`}</h3>
+        <div class="barra"><i style="width:${(n / tot) * 100}%"></i></div>
+        ${n < tot ? `<button class="btn" id="b-dia" style="margin-top:14px">${ICONES.check} Concluí a meditação de hoje</button>` : ""}
+        <a href="#/item/${calM.id}" style="display:inline-block;margin-top:12px;font-size:.88rem;color:var(--gold-300)">Ver meu calendário</a></div>`;
     }
     corpo += d.guia ? `<button class="btn sec" id="b-guia" style="margin-bottom:12px">${I.img} ${esc(d.guia_titulo || "Ver guia visual")}</button>` : "";
     corpo += botaoConcluir(it) + `<button class="btn sec" id="b-reg" style="margin-top:14px">${I.pena} Registrar minhas percepções</button>`;
@@ -336,19 +348,24 @@ function telaItem(id) {
   const bf = $("#b-feito");
   if (bf) bf.onclick = async () => { if (await alternar(it.id, 0)) { const on = feito(it); bf.classList.toggle("on", on); bf.innerHTML = ICONES.check + (on ? "Concluído" : "Marcar como concluído"); if (on) toast("Etapa concluída ✨"); } };
   $("#b-reg") && ($("#b-reg").onclick = () => (location.hash = "#/diario/novo/" + it.id));
+  if ($("#b-dia")) $("#b-dia").onclick = async () => {
+    const cal = S.itens.find((i) => i.tipo === "calendario" && faseDo(i) === faseDo(it)); const tot = +cal.dados?.dias || 21;
+    let prox = 1; while (prox <= tot && S.prog.has(ch(cal.id, prox))) prox++;
+    if (prox > tot) return;
+    const b = $("#b-dia"); b.disabled = true;
+    if (await alternar(cal.id, prox)) {
+      const n = diasFeitos(cal);
+      $("#mc-tit").textContent = n >= tot ? "Jornada concluída ✨" : `Dia ${prox} concluído ✓`;
+      $("#medcal .barra i").style.width = (n / tot) * 100 + "%";
+      b.outerHTML = `<p style="margin:14px 0 0;color:var(--cream-300)">${n >= tot ? "Você completou a jornada. Que bonito! 💛" : `Até amanhã! Amanhã será o dia ${prox + 1}. 🌿`}</p>`;
+      toast(`Dia ${prox} marcado ✨`);
+    } else b.disabled = false;
+  };
   $("#b-guia") && ($("#b-guia").onclick = () => ampliar(caminho(d.guia), d.guia_titulo));
   $("#b-amp") && ($("#b-amp").onclick = () => ampliar(caminho(it.capa), it.titulo));
   if ($("#yt-capa")) $("#yt-capa").onclick = () => { $("#yt").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${idYouTube(it.url)}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(it.titulo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; };
   if ($("#aud")) ligarPlayer(it);
-  if ($("#b-pdf")) $("#b-pdf").onclick = async () => {
-    if (it.arquivo) {
-      const w = window.open("", "_blank"); const b = $("#b-pdf"), t = b.textContent; b.disabled = true; b.textContent = "Abrindo…";
-      const { data, error } = await sb.storage.from("materiais").createSignedUrl(it.arquivo, 3600);
-      b.disabled = false; b.textContent = t;
-      if (error || !data) { w?.close(); return toast("Não consegui abrir agora. Tente de novo."); }
-      if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
-    } else if (it.url) window.open(it.url, "_blank", "noopener");
-  };
+  if ($("#b-pdf")) $("#b-pdf").onclick = () => (location.hash = "#/ler/" + it.id);
   if ($("#cal")) {
     const total = +d.dias || 21;
     const pinta = () => { let n = 0; document.querySelectorAll(".dia").forEach((b) => { const on = S.prog.has(ch(it.id, +b.dataset.d)); if (on) n++; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", `Dia ${b.dataset.d}${on ? ", concluído" : ""}`); }); $("#cont").textContent = n; $("#bar i").style.width = (n / total) * 100 + "%"; $("#bar").setAttribute("aria-valuenow", n); $("#parab").hidden = n < total; };
@@ -375,6 +392,37 @@ function ligarPlayer(it) {
   }
 }
 
+/* ---------------- Leitor de PDF interno ---------------- */
+async function telaLer(id) {
+  const it = S.itens.find((i) => i.id === id); if (!it) return (location.hash = "#/inicio");
+  moldura(sessionStorage.getItem("aba") || "jornada", `<div id="leitor"><div class="carregando">Abrindo o seu material…</div></div>`, { voltar: "#/item/" + id, titulo: it.titulo });
+  const box = $("#leitor");
+  const drive = (it.url || "").match(/drive\.google\.com\/file\/d\/([^/?#]+)/);
+  if (!it.arquivo && drive) {
+    box.innerHTML = `<iframe src="https://drive.google.com/file/d/${drive[1]}/preview" title="${esc(it.titulo)}" style="width:100%;height:calc(100dvh - 190px);border:0;border-radius:14px;background:#fff" allow="autoplay"></iframe>`;
+    return;
+  }
+  if (!it.arquivo) { if (it.url) box.innerHTML = `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">Abrir material</a>`; return; }
+  try {
+    const { data, error } = await sb.storage.from("materiais").createSignedUrl(it.arquivo, 3600);
+    if (error || !data) throw error || new Error("sem url");
+    const pdfjs = await import(PDFJS); pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+    const doc = await pdfjs.getDocument({ url: data.signedUrl }).promise;
+    box.innerHTML = `<p class="dica-yt" style="margin:0 0 10px">Use dois dedos para aproximar. 🔍</p><div class="paginas"></div>
+      <a class="link" style="display:block;text-align:center;margin-top:6px" href="${esc(data.signedUrl)}" target="_blank" rel="noopener">Abrir em tela cheia / salvar</a>`;
+    const cont = box.querySelector(".paginas"), larg = cont.clientWidth || 360, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    for (let n = 1; n <= doc.numPages; n++) {
+      if (location.hash !== "#/ler/" + id) return; // saiu da tela
+      const pg = await doc.getPage(n); const v1 = pg.getViewport({ scale: 1 }); const vp = pg.getViewport({ scale: (larg / v1.width) * dpr });
+      const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; c.setAttribute("aria-label", `Página ${n} de ${doc.numPages}`);
+      cont.appendChild(c); await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    }
+    if (!feito(it)) { await alternar(it.id, 0); }
+  } catch (e) {
+    box.innerHTML = '<div class="vazio">Não consegui abrir o material agora. Verifique a internet e tente de novo.</div>';
+  }
+}
+
 /* ---------------- Rotas ---------------- */
 function rotear() {
   if (!S.perfil) return;
@@ -382,7 +430,7 @@ function rotear() {
   const [, rota, a, b] = (location.hash || "#/inicio").split("/");
   ({
     inicio: telaInicio, jornada: telaJornada, biblioteca: telaBiblioteca, perfil: telaPerfil, senha: telaSenha, instalar: telaInstalar,
-    fase: () => telaFase(a), item: () => telaItem(a),
+    fase: () => telaFase(a), item: () => telaItem(a), ler: () => telaLer(a),
     diario: () => (a === "novo" ? telaNovoRegistro(b) : telaDiario()),
   }[rota] || telaInicio)();
 }
