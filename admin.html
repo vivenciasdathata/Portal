@@ -188,7 +188,7 @@ async function detalhe(id) {
   atual.its.forEach((it, i) => {
     if (it.secao !== secAnt) { itensHtml += `<p class="secao-t">${esc(it.secao)}</p>`; secAnt = it.secao; }
     const prog = it.tipo === "calendario" ? ` · ${dias[it.id] || 0}/${it.dados?.dias || 21} dias` : feitos.has(it.id) ? " · ✓ concluído" : "";
-    const falta = it.tipo === "pdf" && !it.arquivo && !it.url ? ' · <span style="color:var(--erro)">falta o PDF</span>' : it.tipo === "encontro" && !it.dados?.quando ? ' · <span style="color:var(--erro)">falta a data</span>' : it.tipo === "texto" && /^\[Escreva aqui/.test(it.descricao || "") ? ' · <span style="color:var(--erro)">falta escrever o texto</span>' : "";
+    const falta = it.tipo === "pdf" && !it.arquivo && !it.url ? ' · <span style="color:var(--erro)">falta o PDF</span>' : it.tipo === "encontro" && !it.dados?.quando ? ' · <span style="color:var(--erro)">falta a data</span>' : ["audio", "meditacao"].includes(it.tipo) && !it.arquivo && !it.url && !it.dados?.audio ? ' · <span style="color:var(--erro)">falta o áudio</span>' : it.tipo === "texto" && /^\[Escreva aqui/.test(it.descricao || "") ? ' · <span style="color:var(--erro)">falta escrever o texto</span>' : "";
     itensHtml += `<div class="item"><div class="t"><b>${esc(it.subtitulo ? it.subtitulo + " · " : "")}${esc(it.titulo)}</b><small>Fase ${it.fase || "?"} · ${esc(TIPOS[it.tipo] || it.tipo)}${prog}${falta}</small></div><div class="bts">
       <button class="mini" data-a="sobe" data-i="${i}" aria-label="Subir">↑</button><button class="mini" data-a="desce" data-i="${i}" aria-label="Descer">↓</button><button class="mini" data-a="editar" data-i="${i}">Editar</button>
       <button class="sw ${it.liberado ? "on" : ""}" data-a="liberar" data-i="${i}" role="switch" aria-checked="${it.liberado}" aria-label="Liberado para ela"></button></div></div>`;
@@ -199,7 +199,7 @@ async function detalhe(id) {
     <div class="painel"><h3>Jornada</h3><p style="margin:0;color:var(--cream-300);font-size:.88rem">O botão à direita libera ou oculta cada conteúdo para ela.</p>
       ${itensHtml || '<p style="color:var(--cream-300)">Nenhum conteúdo ainda.</p>'}
       <div class="acoes"><button class="btn peq" id="d-add">+ Adicionar etapa</button><button class="btn peq sec" id="d-ver">Ver como ela vê</button></div></div>
-    <div class="painel"><h3>Diário compartilhado</h3>${atual.di.length ? atual.di.map((r) => `<div class="item" style="display:block"><small style="color:var(--gold-300)">${dataBR(r.criado_em, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${r.pilar ? " · " + esc({ consciencia: "Consciência", percepcao: "Percepção", intencao: "Intenção", autonomia: "Autonomia" }[r.pilar]) : ""}${r.item_id ? " · " + esc(atual.its.find((x) => x.id === r.item_id)?.titulo || "") : ""}</small><p style="margin:6px 0 0;white-space:pre-line;font-size:.92rem">${esc(r.texto)}</p></div>`).join("") : '<p style="color:var(--cream-300);margin:0;font-size:.9rem">Nenhum registro compartilhado ainda. Os registros que ela marcar como “só para mim” não aparecem aqui.</p>'}</div>
+    <div class="painel"><h3>Diário compartilhado</h3>${atual.di.length ? atual.di.map((r) => `<div class="item" style="display:block"><small style="color:var(--gold-300)">${dataBR(r.criado_em, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${r.pilar ? " · " + esc({ consciencia: "Consciência", percepcao: "Percepção", intencao: "Intenção", autonomia: "Autonomia" }[r.pilar]) : ""}${r.item_id ? " · " + esc(atual.its.find((x) => x.id === r.item_id)?.titulo || "") : ""}</small>${r.respostas?.humor ? `<p style="margin:6px 0 0;font-size:.9rem">${["😣 Agitada", "😕 Tensa", "😐 Neutra", "🙂 Calma", "😌 Leve"][r.respostas.humor - 1]}${r.respostas.dia ? " · Dia " + r.respostas.dia : ""}</p>` : ""}${r.respostas?.checklist?.length ? `<ul style="margin:4px 0 0;padding-left:18px;font-size:.88rem;color:var(--cream-300)">${r.respostas.checklist.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}${r.texto ? `<p style="margin:6px 0 0;white-space:pre-line;font-size:.92rem">${esc(r.texto)}</p>` : ""}</div>`).join("") : '<p style="color:var(--cream-300);margin:0;font-size:.9rem">Nenhum registro compartilhado ainda. Os registros que ela marcar como “só para mim” não aparecem aqui.</p>'}</div>
     <div class="painel"><h3>Ficha</h3><form class="form" id="f-ficha">
       <label>Nome completo <input id="fi-nome" value="${esc(atual.f.nome_completo || "")}"></label>
       <div class="dois"><label>Nascimento <input type="date" id="fi-nasc" value="${esc(atual.f.data_nascimento || "")}"></label><label>Queixa <input id="fi-queixa" value="${esc(atual.f.queixa || "")}"></label></div>
@@ -234,6 +234,7 @@ async function acaoItem(a, i) {
   if (a === "liberar") {
     const lib = !it.liberado;
     if (lib && it.tipo === "pdf" && !it.arquivo && !it.url) return alert("Antes de liberar, envie o PDF em “Editar”.");
+    if (lib && ["audio", "meditacao"].includes(it.tipo) && !it.arquivo && !it.url && !it.dados?.audio) return alert("Antes de liberar, envie o áudio em “Editar”.");
     if (lib && it.tipo === "texto" && /^\[Escreva aqui/.test(it.descricao || "")) return alert("Antes de liberar, escreva o texto em “Editar”.");
     const { error } = await sb.from("itens").update({ liberado: lib, liberado_em: lib ? new Date().toISOString() : null }).eq("id", it.id);
     if (error) return alert(error.message);
@@ -282,7 +283,9 @@ function editar(it) {
     <label>Texto <textarea id="e-desc">${esc(it.descricao || "")}</textarea></label>
     <label data-p="pdf">Arquivo PDF ${it.arquivo ? "(já enviado ✓ — envie outro para trocar)" : ""} <input type="file" id="e-arq" accept="application/pdf,.pdf,application/octet-stream"></label>
     <label data-p="audio meditacao video pdf texto">Link (YouTube ou outro)${it.tipo === "pdf" ? " — opcional se enviar o PDF" : ""} <input id="e-url" value="${esc(it.url || "")}" inputmode="url"></label>
-    <label data-p="audio meditacao">Arquivo de áudio no app (ex.: audio/minha-meditacao.m4a) <input id="e-audio" value="${esc(d.audio || "")}"></label>
+    <label data-p="audio meditacao">Áudio personalizado (vai para o cofre privado, só ela ouve) ${it.arquivo ? "— já enviado ✓, envie outro para trocar" : ""} <input type="file" id="e-arq-audio" accept="audio/*,.m4a,.mp3"></label>
+    <label data-p="audio meditacao">Ou áudio comum a todas (ex.: audio/audio-01-preparacao.m4a) <input id="e-audio" value="${esc(d.audio || "")}"></label>
+    <label data-p="audio meditacao">Perguntas para marcar depois da prática (uma por linha) <textarea id="e-check" rows="5" placeholder="Ex.: Usei meu gesto de reconexão">${esc((d.checklist || []).join("\n"))}</textarea></label>
     <label data-p="audio meditacao video imagem">Imagem (endereço; ex.: img/capa-meditacao.jpg) <input id="e-capa" value="${esc(it.capa || "")}"></label>
     <label data-p="encontro">Data e hora (Brasília) <input type="datetime-local" id="e-quando" value="${esc(quandoLocal)}"></label>
     <label data-p="calendario">Número de dias <input type="number" id="e-dias" min="1" max="60" value="${esc(d.dias || 21)}"></label>
@@ -306,12 +309,24 @@ function editar(it) {
       const tipo = $("#e-tipo").value, nd = { ...d };
       const set = (k, v) => (v === "" || v == null ? delete nd[k] : (nd[k] = v));
       set("botao", $("#e-botao").value.trim());
-      if (["audio", "meditacao"].includes(tipo)) set("audio", $("#e-audio").value.trim());
+      if (["audio", "meditacao"].includes(tipo)) { set("audio", $("#e-audio").value.trim()); const ck = $("#e-check").value.split("\n").map((x) => x.trim()).filter(Boolean); set("checklist", ck.length ? ck : ""); }
       if (tipo === "encontro") set("quando", $("#e-quando").value ? new Date($("#e-quando").value + ":00-03:00").toISOString() : "");
       if (tipo === "calendario") { set("dias", +$("#e-dias").value || 21); set("afirmacao", $("#e-afirm").value.trim()); }
       const reg = { consulente_id: it.consulente_id, fase: +$("#e-fase").value, modo: $("#e-modo").value || null, dimensoes: [...dlg.querySelectorAll(".e-dim:checked")].map((x) => x.value), tipo, secao: $("#e-secao").value.trim(), subtitulo: $("#e-sub").value.trim() || null, titulo: $("#e-titulo").value.trim(), descricao: $("#e-desc").value.trim() || null, url: $("#e-url").value.trim() || null, capa: $("#e-capa").value.trim() || null, dados: nd };
+      const arqA = $("#e-arq-audio").files[0];
+      if (arqA && ["audio", "meditacao"].includes(tipo)) {
+        if (arqA.size > 50 * 1024 * 1024) throw new Error("O áudio precisa ter até 50 MB.");
+        const ext = (arqA.name.match(/\.(m4a|mp3|aac)$/i) || [, "m4a"])[1].toLowerCase();
+        const tipoA = ext === "mp3" ? "audio/mpeg" : ext === "aac" ? "audio/aac" : "audio/mp4";
+        const nomeA = `${it.consulente_id}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+        bt.textContent = "Enviando áudio…";
+        const { error: ea } = await sb.storage.from("materiais").upload(nomeA, new Blob([await arqA.arrayBuffer()], { type: tipoA }), { contentType: tipoA });
+        if (ea) throw new Error("Falha ao enviar o áudio: " + ea.message);
+        if (it.arquivo) await sb.storage.from("materiais").remove([it.arquivo]);
+        reg.arquivo = nomeA;
+      }
       const arq = $("#e-arq").files[0];
-      if (arq) {
+      if (arq && tipo === "pdf") {
         if (arq.size > 20 * 1024 * 1024) throw new Error("O PDF precisa ter até 20 MB.");
         const bytes = await arq.arrayBuffer();
         const cab = new TextDecoder().decode(new Uint8Array(bytes.slice(0, 1024)));

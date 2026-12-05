@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
-import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=6";
-const VERSAO = "6";
+import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=7";
+const VERSAO = "7";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -19,6 +19,8 @@ const MODOS = {
   compreender: { nome: "Compreender", desc: "Vídeos e conteúdos explicativos" },
   vivenciar: { nome: "Vivenciar", desc: "Áudios e meditações guiadas" },
 };
+const CHECK_PADRAO = ["Consegui desacelerar e estar presente", "Percebi meu corpo e minha respiração", "Algo novo surgiu em mim", "Senti acolhimento"];
+const HUMORES = [["😣", "Agitada"], ["😕", "Tensa"], ["😐", "Neutra"], ["🙂", "Calma"], ["😌", "Leve"]];
 const PILARES = {
   consciencia: { nome: "Consciência", pergunta: "O que percebi sobre mim hoje?" },
   percepcao: { nome: "Percepção", pergunta: "O que senti no corpo e nas emoções?" },
@@ -199,7 +201,9 @@ function telaBiblioteca() {
 function cartaoRegistro(r, acoes = true) {
   const it = r.item_id ? S.itens.find((i) => i.id === r.item_id) : null;
   return `<article class="registro"><header><span>${r.pilar ? esc(PILARES[r.pilar]?.nome || "") : "Registro"}${it ? " · " + esc(it.titulo) : ""}</span><span>${dataBR(r.criado_em, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span></header>
-    <p>${esc(r.texto)}</p>${acoes ? `<footer><span>${r.compartilhado ? "Compartilhado com a Thata 💛" : "Só para você 🔒"}</span><button data-apaga="${r.id}">Apagar</button></footer>` : ""}</article>`;
+    ${r.respostas?.humor ? `<p class="reg-humor">${HUMORES[r.respostas.humor - 1][0]} ${HUMORES[r.respostas.humor - 1][1]}${r.respostas.dia ? ` · Dia ${r.respostas.dia}` : ""}</p>` : ""}
+    ${r.respostas?.checklist?.length ? `<ul class="reg-check">${r.respostas.checklist.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
+    ${r.texto ? `<p>${esc(r.texto)}</p>` : ""}${acoes ? `<footer><span>${r.compartilhado ? "Compartilhado com a Thata 💛" : "Só para você 🔒"}</span><button data-apaga="${r.id}">Apagar</button></footer>` : ""}</article>`;
 }
 
 function telaDiario() {
@@ -299,11 +303,11 @@ function telaItem(id) {
   let corpo = "";
 
   if (it.tipo === "audio" || it.tipo === "meditacao" || it.tipo === "video") {
-    const fonte = d.audio || (ehAudioProprio(it.url) ? it.url : "");
+    const fonte = it.arquivo ? "cofre" : d.audio || (ehAudioProprio(it.url) ? it.url : "");
     if (fonte) {
       corpo = `${it.capa ? `<div class="det-capa" style="background-image:url('${esc(caminho(it.capa))}')"></div>` : ""}${cabec}
         <div class="player"><div class="linha"><button class="pp" id="pp" aria-label="Tocar">${ICONES.play}</button><div style="flex:1"><input type="range" id="barra" min="0" max="100" value="0" step="0.1" aria-label="Posição do áudio"><div class="tempo"><span id="t1">0:00</span><span id="t2">--:--</span></div></div></div>
-        <div class="pulos"><button id="v15">↺ 15 s</button><button id="a15">15 s ↻</button></div><audio id="aud" preload="metadata" src="${esc(caminho(fonte))}"></audio></div>${txt}`;
+        <div class="pulos"><button id="v15">↺ 15 s</button><button id="a15">15 s ↻</button></div><audio id="aud" preload="metadata" ${fonte === "cofre" ? "" : `src="${esc(caminho(fonte))}"`}></audio></div>${txt}`;
     } else {
       const yid = idYouTube(it.url);
       corpo = `${cabec}<div class="yt" id="yt"><button class="capa" id="yt-capa" aria-label="Iniciar" style="background-image:url('${esc(it.capa ? caminho(it.capa) : `https://i.ytimg.com/vi/${yid}/hqdefault.jpg`)}')"><span class="play">${ICONES.play}</span></button></div>
@@ -360,6 +364,7 @@ function telaItem(id) {
       $("#medcal .barra i").style.width = (n / tot) * 100 + "%";
       b.outerHTML = `<p style="margin:14px 0 0;color:var(--cream-300)">${n >= tot ? "Você completou a jornada. Que bonito! 💛" : `Até amanhã! Amanhã será o dia ${prox + 1}. 🌿`}</p>`;
       toast(`Dia ${prox} marcado ✨`);
+      abrirRegistroRapido(it, prox);
     } else b.disabled = false;
   };
   $("#b-guia") && ($("#b-guia").onclick = () => ampliar(caminho(d.guia), d.guia_titulo));
@@ -375,8 +380,15 @@ function telaItem(id) {
   }
 }
 
-function ligarPlayer(it) {
+async function ligarPlayer(it) {
   const a = $("#aud"), pp = $("#pp"), barra = $("#barra");
+  if (it.arquivo && !a.getAttribute("src")) {
+    pp.disabled = true;
+    const { data, error } = await sb.storage.from("materiais").createSignedUrl(it.arquivo, 6 * 3600);
+    pp.disabled = false;
+    if (error || !data) { toast("Não consegui carregar o áudio. Verifique a internet."); return; }
+    a.src = data.signedUrl;
+  }
   const atualiza = () => { pp.innerHTML = a.paused ? ICONES.play : I.pause; pp.setAttribute("aria-label", a.paused ? "Tocar" : "Pausar"); };
   pp.onclick = () => (a.paused ? a.play() : a.pause());
   a.onplay = a.onpause = atualiza;
@@ -385,12 +397,52 @@ function ligarPlayer(it) {
   barra.oninput = () => { if (a.duration) a.currentTime = (barra.value / 100) * a.duration; };
   $("#v15").onclick = () => (a.currentTime = Math.max(0, a.currentTime - 15));
   $("#a15").onclick = () => (a.currentTime = Math.min(a.duration || 0, a.currentTime + 15));
-  a.onended = async () => { if (!feito(it)) { await alternar(it.id, 0); toast("Etapa concluída ✨"); const bf = $("#b-feito"); if (bf) { bf.classList.add("on"); bf.innerHTML = ICONES.check + "Concluído"; } } };
+  a.onended = async () => {
+    if (!feito(it)) { await alternar(it.id, 0); const bf = $("#b-feito"); if (bf) { bf.classList.add("on"); bf.innerHTML = ICONES.check + "Concluído"; } }
+    if (it.tipo === "meditacao" && $("#b-dia")) $("#b-dia").click(); else abrirRegistroRapido(it);
+  };
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: it.titulo, artist: "Vivências da Thata", album: it.subtitulo || "", artwork: [{ src: new URL(it.capa ? caminho(it.capa) : "icone-512.png", location.href).href, sizes: "512x512" }] });
     navigator.mediaSession.setActionHandler("seekbackward", () => (a.currentTime = Math.max(0, a.currentTime - 15)));
     navigator.mediaSession.setActionHandler("seekforward", () => (a.currentTime = Math.min(a.duration || 0, a.currentTime + 15)));
   }
+}
+
+/* ---------------- Registro rápido pós-prática ---------------- */
+function abrirRegistroRapido(it, dia) {
+  const d = it.dados || {};
+  const lista = Array.isArray(d.checklist) && d.checklist.length ? d.checklist : it.tipo === "meditacao" ? CHECK_PADRAO : [];
+  let humor = null, compartilha = true;
+  const fundo = document.createElement("div"); fundo.className = "folha-fundo";
+  fundo.innerHTML = `<section class="folha" role="dialog" aria-modal="true" aria-labelledby="fr-t">
+    <span class="alca" aria-hidden="true"></span>
+    <p class="eyebrow" style="margin:0">${dia ? `Dia ${dia}` : "Registro da jornada"}</p>
+    <h2 id="fr-t">Como foi a sua prática de hoje?</h2>
+    <p class="fr-sub">Como você se sente agora?</p>
+    <div class="humores" role="radiogroup" aria-label="Como você se sente">${HUMORES.map(([e, n], i) => `<button type="button" class="humor" role="radio" aria-checked="false" data-h="${i + 1}"><span>${e}</span><small>${n}</small></button>`).join("")}</div>
+    ${lista.length ? `<p class="fr-sub">Hoje eu…</p><div class="checks">${lista.map((q, i) => `<label class="check"><input type="checkbox" value="${i}"><span>${esc(q)}</span></label>`).join("")}</div>` : ""}
+    <label class="fr-sub" for="fr-txt">Quer escrever algo? <small>(opcional)</small></label>
+    <textarea id="fr-txt" rows="3" placeholder="O que percebi, senti ou descobri hoje…"></textarea>
+    <div class="switch-l"><span>Compartilhar com a Thata</span><button type="button" class="sw on" id="fr-sw" role="switch" aria-checked="true" aria-label="Compartilhar com a Thata"></button></div>
+    <button class="btn" id="fr-ok">Salvar meu registro</button>
+    <button class="link" id="fr-x" style="display:block;margin:8px auto 0">Agora não</button></section>`;
+  document.body.appendChild(fundo); document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => fundo.classList.add("on"));
+  const fechar = () => { fundo.classList.remove("on"); document.body.style.overflow = ""; setTimeout(() => fundo.remove(), 250); };
+  fundo.addEventListener("click", (e) => { if (e.target === fundo) fechar(); });
+  fundo.querySelector("#fr-x").onclick = fechar;
+  fundo.querySelectorAll(".humor").forEach((b) => (b.onclick = () => { humor = +b.dataset.h; fundo.querySelectorAll(".humor").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); }); }));
+  fundo.querySelector("#fr-sw").onclick = (e) => { compartilha = !compartilha; e.currentTarget.classList.toggle("on", compartilha); e.currentTarget.setAttribute("aria-checked", compartilha); };
+  fundo.querySelector("#fr-ok").onclick = async (e) => {
+    const marcados = [...fundo.querySelectorAll(".check input:checked")].map((x) => lista[+x.value]);
+    const texto = fundo.querySelector("#fr-txt").value.trim();
+    if (!humor && !marcados.length && !texto) return toast("Escolha ao menos uma opção 💛");
+    e.currentTarget.disabled = true;
+    const respostas = { ...(humor ? { humor } : {}), ...(marcados.length ? { checklist: marcados } : {}), ...(dia ? { dia } : {}) };
+    const { data, error } = await sb.from("diario").insert({ consulente_id: S.perfil.id, item_id: it.id, pilar: "percepcao", texto: texto || null, respostas, compartilhado: compartilha }).select().single();
+    if (error) { e.currentTarget.disabled = false; return toast("Não consegui salvar. Verifique a internet."); }
+    S.diario.unshift(data); fechar(); toast("Registro salvo no seu diário 💛");
+  };
 }
 
 /* ---------------- Leitor de PDF interno ---------------- */
