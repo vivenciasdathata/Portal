@@ -75,7 +75,7 @@ import { sb, $, esc, ICONES, dataBR, DOMINIO_CONSULENTE } from "./comum.js";
 import { SUPABASE_URL } from "./config.js";
 import { MODELOS, TIPOS, FASES, DIMENSOES, MODOS } from "./modelos.js";
 
-const PORTAL = new URL("./", location.href).href;
+const PORTAL = new URL("./app/", location.href).href;
 const telas = ["carregando", "login", "painel"];
 const mostrar = (t) => telas.forEach((n) => ($("#tela-" + n).hidden = n !== t));
 const dlg = $("#dlg");
