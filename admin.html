@@ -137,6 +137,7 @@ $("#b-nova").onclick = () => {
     <div class="dois"><label>Primeiro nome (saudação) <input id="n-nome" required></label><label>Usuário <input id="n-usuario" autocapitalize="none" required></label></div>
     <label>Senha inicial <input id="n-senha" required minlength="6"></label>
     <div class="dois"><label>Nascimento <input id="n-nasc" type="date"></label><label>Queixa <input id="n-queixa"></label></div>
+    <label>E-mail de contato (opcional, só para você) <input id="n-email" type="email" autocapitalize="none" inputmode="email"></label>
     <div class="dois"><label>Nº de controle interno <input id="n-cod" placeholder="ex.: VT-006"></label><label>Fase do tratamento <input id="n-fase" placeholder="ex.: 1ª vivência"></label></div>
     <label>Observações (resumo) <textarea id="n-obs"></textarea></label>
     <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="n-modelo" checked style="width:auto"> Já começar com a primeira vivência (Sentido Biológico)</label>
@@ -150,7 +151,8 @@ $("#b-nova").onclick = () => {
     try {
       const r = await chamar("criar", { nome: $("#n-nome").value.trim(), usuario: $("#n-usuario").value.trim(), senha: $("#n-senha").value,
         ficha: { nome_completo: $("#n-completo").value.trim(), data_nascimento: $("#n-nasc").value || null, queixa: $("#n-queixa").value.trim(), fase: $("#n-fase").value.trim(), observacoes: $("#n-obs").value.trim() } });
-      const cod = $("#n-cod").value.trim(); if (cod) await sb.from("fichas").update({ codigo_interno: cod }).eq("consulente_id", r.id);
+      const cod = $("#n-cod").value.trim(), mail = $("#n-email").value.trim();
+      if (cod || mail) await sb.from("fichas").update({ codigo_interno: cod || null, email_contato: mail || null }).eq("consulente_id", r.id);
       if ($("#n-modelo").checked) await aplicarModelo(r.id, "sentido_biologico", false);
       const msg = mensagemAcesso($("#n-nome").value.trim(), r.usuario, $("#n-senha").value);
       dlg.innerHTML = `<h3>Acesso criado ✨</h3><p style="color:var(--cream-300);margin:0">Os conteúdos ficam <b>ocultos</b> até você liberar. Envie esta mensagem para ela pelo WhatsApp:</p><div class="copiar" id="c-msg">${esc(msg)}</div><div class="acoes"><button class="btn peq" id="c-copiar">Copiar mensagem</button><button class="btn peq sec" id="c-abrir">Abrir a consulente</button></div>`;
@@ -199,6 +201,7 @@ async function detalhe(id) {
     <div class="painel"><h3>Ficha</h3><form class="form" id="f-ficha">
       <label>Nome completo <input id="fi-nome" value="${esc(atual.f.nome_completo || "")}"></label>
       <div class="dois"><label>Nascimento <input type="date" id="fi-nasc" value="${esc(atual.f.data_nascimento || "")}"></label><label>Queixa <input id="fi-queixa" value="${esc(atual.f.queixa || "")}"></label></div>
+      <label>E-mail de contato ${atual.f.email_contato ? `<a href="mailto:${esc(atual.f.email_contato)}" style="color:var(--gold-300);font-size:.82rem">(escrever)</a>` : ""} <input id="fi-email" type="email" autocapitalize="none" inputmode="email" value="${esc(atual.f.email_contato || "")}"></label>
       <div class="dois"><label>Nº de controle interno <input id="fi-cod" value="${esc(atual.f.codigo_interno || "")}"></label><label>Fase do tratamento <input id="fi-fase" value="${esc(atual.f.fase || "")}"></label></div>
       <label>Observações (resumo) <textarea id="fi-obs">${esc(atual.f.observacoes || "")}</textarea></label>
       <button class="btn peq" type="submit">Salvar ficha</button><p class="msg ok" id="fi-ok" hidden>Ficha salva ✓</p></form></div>
@@ -210,7 +213,7 @@ async function detalhe(id) {
   v.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => acaoItem(b.dataset.a, +b.dataset.i)));
   $("#f-ficha").onsubmit = async (e) => {
     e.preventDefault();
-    const { error } = await sb.from("fichas").upsert({ consulente_id: id, nome_completo: $("#fi-nome").value.trim() || null, data_nascimento: $("#fi-nasc").value || null, queixa: $("#fi-queixa").value.trim() || null, fase: $("#fi-fase").value.trim() || null, codigo_interno: $("#fi-cod").value.trim() || null, observacoes: $("#fi-obs").value.trim() || null, atualizado_em: new Date().toISOString() });
+    const { error } = await sb.from("fichas").upsert({ consulente_id: id, nome_completo: $("#fi-nome").value.trim() || null, data_nascimento: $("#fi-nasc").value || null, queixa: $("#fi-queixa").value.trim() || null, fase: $("#fi-fase").value.trim() || null, codigo_interno: $("#fi-cod").value.trim() || null, email_contato: $("#fi-email").value.trim() || null, observacoes: $("#fi-obs").value.trim() || null, atualizado_em: new Date().toISOString() });
     if (error) return alert(error.message); $("#fi-ok").hidden = false; setTimeout(() => ($("#fi-ok").hidden = true), 2000);
   };
   $("#d-senha").onclick = async () => {
