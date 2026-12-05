@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
-import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=7";
-const VERSAO = "7";
+import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
+const VERSAO = "8";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -58,7 +58,7 @@ const ehAudioProprio = (u) => /\.(mp3|m4a|aac|ogg|wav)(\?|$)/i.test(u || "");
 const feito = (it) => it.tipo === "calendario" ? diasFeitos(it) >= (+it.dados?.dias || 21) : S.prog.has(ch(it.id, 0));
 const diasFeitos = (it) => { let n = 0; S.prog.forEach((k) => { const [a, d] = k.split(":"); if (a === it.id && +d > 0) n++; }); return n; };
 const contaParaProgresso = (it) => !["relato", "texto", "encontro", "imagem"].includes(it.tipo);
-const faseDo = (it) => it.fase || 1;
+const faseDo = (it) => it.fase || ({ "Investigação": 1, "Sentido Biológico": 2, "Harmonização": 3, "Integração e sustentação": 4, "Autonomia": 5 }[it.secao] || 2);
 
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); }
 
