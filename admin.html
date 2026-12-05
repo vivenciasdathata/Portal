@@ -109,7 +109,7 @@ async function listar() {
   $("#v-detalhe").hidden = true; $("#v-lista").hidden = false;
   const [{ data: ps }, { data: fs }, { data: its }, { data: pr }] = await Promise.all([
     sb.from("perfis").select("*").eq("papel", "consulente").order("nome"),
-    sb.from("fichas").select("consulente_id,fase,queixa"),
+    sb.from("fichas").select("consulente_id,fase,queixa,codigo_interno"),
     sb.from("itens").select("consulente_id,liberado"),
     sb.from("progresso").select("consulente_id,feito_em").order("feito_em", { ascending: false }),
   ]);
@@ -121,7 +121,7 @@ async function listar() {
   (ps || []).forEach((p) => {
     const b = document.createElement("button"); b.className = "linha";
     const f = ficha[p.id] || {};
-    b.innerHTML = `<span class="av">${esc(p.nome[0] || "?")}</span><span class="tx"><b>${esc(p.nome)}</b><small>${esc(f.fase || f.queixa || "@" + p.usuario)}</small><small>${lib[p.id] || 0} conteúdos liberados${ult[p.id] ? " · ativa em " + dataBR(ult[p.id], { day: "2-digit", month: "2-digit" }) : ""}</small></span>${p.ativo ? "" : '<span class="pill off">pausada</span>'}`;
+    b.innerHTML = `<span class="av">${esc(p.nome[0] || "?")}</span><span class="tx"><b>${esc(p.nome)}</b><small>${f.codigo_interno ? "Nº " + esc(f.codigo_interno) + " · " : ""}${esc(f.fase || f.queixa || "@" + p.usuario)}</small><small>${lib[p.id] || 0} conteúdos liberados${ult[p.id] ? " · ativa em " + dataBR(ult[p.id], { day: "2-digit", month: "2-digit" }) : ""}</small></span>${p.ativo ? "" : '<span class="pill off">pausada</span>'}`;
     b.onclick = () => detalhe(p.id);
     l.appendChild(b);
   });
@@ -137,8 +137,8 @@ $("#b-nova").onclick = () => {
     <div class="dois"><label>Primeiro nome (saudação) <input id="n-nome" required></label><label>Usuário <input id="n-usuario" autocapitalize="none" required></label></div>
     <label>Senha inicial <input id="n-senha" required minlength="6"></label>
     <div class="dois"><label>Nascimento <input id="n-nasc" type="date"></label><label>Queixa <input id="n-queixa"></label></div>
-    <label>Fase do tratamento <input id="n-fase" placeholder="ex.: 1ª vivência enviada"></label>
-    <label>Observações <textarea id="n-obs"></textarea></label>
+    <div class="dois"><label>Nº de controle interno <input id="n-cod" placeholder="ex.: VT-006"></label><label>Fase do tratamento <input id="n-fase" placeholder="ex.: 1ª vivência"></label></div>
+    <label>Observações (resumo) <textarea id="n-obs"></textarea></label>
     <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="n-modelo" checked style="width:auto"> Já começar com a primeira vivência (Sentido Biológico)</label>
     <p class="msg erro" id="n-erro" hidden></p>
     <button class="btn" type="submit" id="n-ok">Criar acesso</button><button class="link" type="button" id="n-cancela">Cancelar</button></form>`;
@@ -150,6 +150,7 @@ $("#b-nova").onclick = () => {
     try {
       const r = await chamar("criar", { nome: $("#n-nome").value.trim(), usuario: $("#n-usuario").value.trim(), senha: $("#n-senha").value,
         ficha: { nome_completo: $("#n-completo").value.trim(), data_nascimento: $("#n-nasc").value || null, queixa: $("#n-queixa").value.trim(), fase: $("#n-fase").value.trim(), observacoes: $("#n-obs").value.trim() } });
+      const cod = $("#n-cod").value.trim(); if (cod) await sb.from("fichas").update({ codigo_interno: cod }).eq("consulente_id", r.id);
       if ($("#n-modelo").checked) await aplicarModelo(r.id, "sentido_biologico", false);
       const msg = mensagemAcesso($("#n-nome").value.trim(), r.usuario, $("#n-senha").value);
       dlg.innerHTML = `<h3>Acesso criado ✨</h3><p style="color:var(--cream-300);margin:0">Os conteúdos ficam <b>ocultos</b> até você liberar. Envie esta mensagem para ela pelo WhatsApp:</p><div class="copiar" id="c-msg">${esc(msg)}</div><div class="acoes"><button class="btn peq" id="c-copiar">Copiar mensagem</button><button class="btn peq sec" id="c-abrir">Abrir a consulente</button></div>`;
@@ -191,15 +192,15 @@ async function detalhe(id) {
   });
 
   v.innerHTML = `<button class="link" id="d-voltar">← Todas as consulentes</button>
-    <h2>${esc(p.nome)} ${p.ativo ? "" : '<span class="pill off">pausada</span>'}</h2><p style="margin:0;color:var(--cream-300);font-size:.9rem">Usuário: <b>${esc(p.usuario)}</b></p>
+    <h2>${esc(p.nome)} ${p.ativo ? "" : '<span class="pill off">pausada</span>'}</h2><p style="margin:0;color:var(--cream-300);font-size:.9rem">Usuário: <b>${esc(p.usuario)}</b>${atual.f.codigo_interno ? ` · Nº <b>${esc(atual.f.codigo_interno)}</b>` : ""}</p>
     <div class="painel"><h3>Jornada</h3><p style="margin:0;color:var(--cream-300);font-size:.88rem">O botão à direita libera ou oculta cada conteúdo para ela.</p>
       ${itensHtml || '<p style="color:var(--cream-300)">Nenhum conteúdo ainda.</p>'}
       <div class="acoes"><button class="btn peq" id="d-add">+ Adicionar etapa</button><button class="btn peq sec" id="d-ver">Ver como ela vê</button></div></div>
     <div class="painel"><h3>Ficha</h3><form class="form" id="f-ficha">
       <label>Nome completo <input id="fi-nome" value="${esc(atual.f.nome_completo || "")}"></label>
       <div class="dois"><label>Nascimento <input type="date" id="fi-nasc" value="${esc(atual.f.data_nascimento || "")}"></label><label>Queixa <input id="fi-queixa" value="${esc(atual.f.queixa || "")}"></label></div>
-      <label>Fase do tratamento <input id="fi-fase" value="${esc(atual.f.fase || "")}"></label>
-      <label>Observações <textarea id="fi-obs">${esc(atual.f.observacoes || "")}</textarea></label>
+      <div class="dois"><label>Nº de controle interno <input id="fi-cod" value="${esc(atual.f.codigo_interno || "")}"></label><label>Fase do tratamento <input id="fi-fase" value="${esc(atual.f.fase || "")}"></label></div>
+      <label>Observações (resumo) <textarea id="fi-obs">${esc(atual.f.observacoes || "")}</textarea></label>
       <button class="btn peq" type="submit">Salvar ficha</button><p class="msg ok" id="fi-ok" hidden>Ficha salva ✓</p></form></div>
     <div class="painel"><h3>Acesso</h3><div class="acoes"><button class="btn peq sec" id="d-senha">Nova senha</button><button class="btn peq sec" id="d-pausa">${p.ativo ? "Pausar acesso" : "Reativar acesso"}</button><button class="btn peq perigo" id="d-apaga">Apagar consulente</button></div></div>`;
 
@@ -209,7 +210,7 @@ async function detalhe(id) {
   v.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => acaoItem(b.dataset.a, +b.dataset.i)));
   $("#f-ficha").onsubmit = async (e) => {
     e.preventDefault();
-    const { error } = await sb.from("fichas").upsert({ consulente_id: id, nome_completo: $("#fi-nome").value.trim() || null, data_nascimento: $("#fi-nasc").value || null, queixa: $("#fi-queixa").value.trim() || null, fase: $("#fi-fase").value.trim() || null, observacoes: $("#fi-obs").value.trim() || null, atualizado_em: new Date().toISOString() });
+    const { error } = await sb.from("fichas").upsert({ consulente_id: id, nome_completo: $("#fi-nome").value.trim() || null, data_nascimento: $("#fi-nasc").value || null, queixa: $("#fi-queixa").value.trim() || null, fase: $("#fi-fase").value.trim() || null, codigo_interno: $("#fi-cod").value.trim() || null, observacoes: $("#fi-obs").value.trim() || null, atualizado_em: new Date().toISOString() });
     if (error) return alert(error.message); $("#fi-ok").hidden = false; setTimeout(() => ($("#fi-ok").hidden = true), 2000);
   };
   $("#d-senha").onclick = async () => {
