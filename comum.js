@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_KEY, DOMINIO_CONSULENTE, WHATSAPP } from "./config.js";
+import { SUPABASE_URL, SUPABASE_KEY, DOMINIO_CONSULENTE, WHATSAPP } from "./config.js?v=6";
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: "vivencias-portal" },

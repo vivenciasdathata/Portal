@@ -1,5 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
-import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js";
+import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=6";
+const VERSAO = "6";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -242,7 +243,7 @@ function telaPerfil() {
       <button id="m-instalar">${I.celular}Instalar no meu celular</button>
       <a target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Olá, Thata! Aqui é ${S.perfil.nome}.`)}">${ICONES.zap}Falar com a Thata</a>
       <button class="sair-m" id="m-sair">${I.sair}Sair</button>
-    </div><p class="pilares-rodape">Vivências da Thata · Terapeuta Integrativa</p>`, { voltar: "#/inicio", titulo: "Meu perfil" });
+    </div><p class="pilares-rodape">Vivências da Thata · Terapeuta Integrativa</p><p style="text-align:center;font-size:.7rem;color:rgba(236,220,188,.45);margin:8px 0 0">versão ${VERSAO}</p>`, { voltar: "#/inicio", titulo: "Meu perfil" });
   $("#m-senha").onclick = () => (location.hash = "#/senha");
   $("#m-instalar").onclick = () => (location.hash = "#/instalar");
   $("#m-sair").onclick = async () => { await sb.auth.signOut(); location.hash = ""; telaLogin(); };
