@@ -73,7 +73,7 @@
 <script type="module">
 import { sb, $, esc, ICONES, dataBR, DOMINIO_CONSULENTE } from "./comum.js";
 import { SUPABASE_URL } from "./config.js";
-import { MODELOS, TIPOS } from "./modelos.js";
+import { MODELOS, TIPOS, FASES, DIMENSOES, MODOS } from "./modelos.js";
 
 const PORTAL = new URL("./", location.href).href;
 const telas = ["carregando", "login", "painel"];
@@ -173,13 +173,14 @@ async function copiar(t, bt) { try { await navigator.clipboard.writeText(t); con
 let atual = null;
 async function detalhe(id) {
   $("#v-lista").hidden = true; const v = $("#v-detalhe"); v.hidden = false; v.innerHTML = '<p class="carregando">Carregando…</p>';
-  const [{ data: p }, { data: f }, { data: its }, { data: pr }] = await Promise.all([
+  const [{ data: p }, { data: f }, { data: its }, { data: pr }, { data: di }] = await Promise.all([
     sb.from("perfis").select("*").eq("id", id).single(),
     sb.from("fichas").select("*").eq("consulente_id", id).maybeSingle(),
     sb.from("itens").select("*").eq("consulente_id", id).order("ordem"),
     sb.from("progresso").select("*").eq("consulente_id", id),
+    sb.from("diario").select("*").eq("consulente_id", id).eq("compartilhado", true).order("criado_em", { ascending: false }).limit(30),
   ]);
-  atual = { p, f: f || { consulente_id: id }, its: its || [], pr: pr || [] };
+  atual = { p, f: f || { consulente_id: id }, its: its || [], pr: pr || [], di: di || [] };
   const feitos = new Set(atual.pr.filter((x) => x.dia === 0).map((x) => x.item_id));
   const dias = {}; atual.pr.filter((x) => x.dia > 0).forEach((x) => (dias[x.item_id] = (dias[x.item_id] || 0) + 1));
 
@@ -188,7 +189,7 @@ async function detalhe(id) {
     if (it.secao !== secAnt) { itensHtml += `<p class="secao-t">${esc(it.secao)}</p>`; secAnt = it.secao; }
     const prog = it.tipo === "calendario" ? ` · ${dias[it.id] || 0}/${it.dados?.dias || 21} dias` : feitos.has(it.id) ? " · ✓ concluído" : "";
     const falta = it.tipo === "pdf" && !it.arquivo && !it.url ? ' · <span style="color:var(--erro)">falta o PDF</span>' : it.tipo === "encontro" && !it.dados?.quando ? ' · <span style="color:var(--erro)">falta a data</span>' : "";
-    itensHtml += `<div class="item"><div class="t"><b>${esc(it.subtitulo ? it.subtitulo + " · " : "")}${esc(it.titulo)}</b><small>${esc(TIPOS[it.tipo] || it.tipo)}${prog}${falta}</small></div><div class="bts">
+    itensHtml += `<div class="item"><div class="t"><b>${esc(it.subtitulo ? it.subtitulo + " · " : "")}${esc(it.titulo)}</b><small>Fase ${it.fase || "?"} · ${esc(TIPOS[it.tipo] || it.tipo)}${prog}${falta}</small></div><div class="bts">
       <button class="mini" data-a="sobe" data-i="${i}" aria-label="Subir">↑</button><button class="mini" data-a="desce" data-i="${i}" aria-label="Descer">↓</button><button class="mini" data-a="editar" data-i="${i}">Editar</button>
       <button class="sw ${it.liberado ? "on" : ""}" data-a="liberar" data-i="${i}" role="switch" aria-checked="${it.liberado}" aria-label="Liberado para ela"></button></div></div>`;
   });
@@ -198,6 +199,7 @@ async function detalhe(id) {
     <div class="painel"><h3>Jornada</h3><p style="margin:0;color:var(--cream-300);font-size:.88rem">O botão à direita libera ou oculta cada conteúdo para ela.</p>
       ${itensHtml || '<p style="color:var(--cream-300)">Nenhum conteúdo ainda.</p>'}
       <div class="acoes"><button class="btn peq" id="d-add">+ Adicionar etapa</button><button class="btn peq sec" id="d-ver">Ver como ela vê</button></div></div>
+    <div class="painel"><h3>Diário compartilhado</h3>${atual.di.length ? atual.di.map((r) => `<div class="item" style="display:block"><small style="color:var(--gold-300)">${dataBR(r.criado_em, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${r.pilar ? " · " + esc({ consciencia: "Consciência", percepcao: "Percepção", intencao: "Intenção", autonomia: "Autonomia" }[r.pilar]) : ""}${r.item_id ? " · " + esc(atual.its.find((x) => x.id === r.item_id)?.titulo || "") : ""}</small><p style="margin:6px 0 0;white-space:pre-line;font-size:.92rem">${esc(r.texto)}</p></div>`).join("") : '<p style="color:var(--cream-300);margin:0;font-size:.9rem">Nenhum registro compartilhado ainda. Os registros que ela marcar como “só para mim” não aparecem aqui.</p>'}</div>
     <div class="painel"><h3>Ficha</h3><form class="form" id="f-ficha">
       <label>Nome completo <input id="fi-nome" value="${esc(atual.f.nome_completo || "")}"></label>
       <div class="dois"><label>Nascimento <input type="date" id="fi-nasc" value="${esc(atual.f.data_nascimento || "")}"></label><label>Queixa <input id="fi-queixa" value="${esc(atual.f.queixa || "")}"></label></div>
@@ -269,12 +271,17 @@ function editar(it) {
   const quandoLocal = d.quando ? new Date(new Date(d.quando).getTime() - 3 * 3600e3).toISOString().slice(0, 16) : "";
   dlg.innerHTML = `<h3>${novo ? "Novo conteúdo" : "Editar conteúdo"}</h3><form class="form" id="f-it">
     <label>Tipo <select id="e-tipo">${Object.entries(TIPOS).map(([k, t]) => `<option value="${k}" ${k === it.tipo ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+    <div class="dois"><label>Fase do percurso <select id="e-fase">${FASES.map(([n, nm]) => `<option value="${n}" ${n === (it.fase || 2) ? "selected" : ""}>${n}. ${esc(nm)}</option>`).join("")}</select></label>
+      <label>Na biblioteca como <select id="e-modo"><option value="">Não mostrar</option>${Object.entries(MODOS).map(([k, t]) => `<option value="${k}" ${k === it.modo ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label></div>
+    <fieldset style="border:1px solid rgba(207,169,79,.35);border-radius:14px;padding:10px 12px;margin:0"><legend style="font-size:.85rem;color:var(--cream-300);padding:0 6px">Dimensões</legend>
+      <div style="display:flex;flex-wrap:wrap;gap:8px 14px">${DIMENSOES.map((d) => `<label style="display:flex;gap:6px;align-items:center;font-size:.88rem"><input type="checkbox" class="e-dim" value="${esc(d)}" ${(it.dimensoes || []).includes(d) ? "checked" : ""} style="width:auto"> ${esc(d)}</label>`).join("")}</div></fieldset>
     <label>Seção (título do bloco) <input id="e-secao" value="${esc(it.secao || "")}" required></label>
     <label>Rótulo pequeno (opcional) <input id="e-sub" value="${esc(it.subtitulo || "")}"></label>
     <label>Título <input id="e-titulo" value="${esc(it.titulo || "")}" required></label>
     <label>Texto <textarea id="e-desc">${esc(it.descricao || "")}</textarea></label>
     <label data-p="pdf">Arquivo PDF ${it.arquivo ? "(já enviado ✓ — envie outro para trocar)" : ""} <input type="file" id="e-arq" accept="application/pdf,.pdf,application/octet-stream"></label>
     <label data-p="audio meditacao video pdf texto">Link (YouTube ou outro)${it.tipo === "pdf" ? " — opcional se enviar o PDF" : ""} <input id="e-url" value="${esc(it.url || "")}" inputmode="url"></label>
+    <label data-p="audio meditacao">Arquivo de áudio no app (ex.: audio/minha-meditacao.m4a) <input id="e-audio" value="${esc(d.audio || "")}"></label>
     <label data-p="audio meditacao video imagem">Imagem (endereço; ex.: img/capa-meditacao.jpg) <input id="e-capa" value="${esc(it.capa || "")}"></label>
     <label data-p="encontro">Data e hora (Brasília) <input type="datetime-local" id="e-quando" value="${esc(quandoLocal)}"></label>
     <label data-p="calendario">Número de dias <input type="number" id="e-dias" min="1" max="60" value="${esc(d.dias || 21)}"></label>
@@ -298,9 +305,10 @@ function editar(it) {
       const tipo = $("#e-tipo").value, nd = { ...d };
       const set = (k, v) => (v === "" || v == null ? delete nd[k] : (nd[k] = v));
       set("botao", $("#e-botao").value.trim());
+      if (["audio", "meditacao"].includes(tipo)) set("audio", $("#e-audio").value.trim());
       if (tipo === "encontro") set("quando", $("#e-quando").value ? new Date($("#e-quando").value + ":00-03:00").toISOString() : "");
       if (tipo === "calendario") { set("dias", +$("#e-dias").value || 21); set("afirmacao", $("#e-afirm").value.trim()); }
-      const reg = { consulente_id: it.consulente_id, tipo, secao: $("#e-secao").value.trim(), subtitulo: $("#e-sub").value.trim() || null, titulo: $("#e-titulo").value.trim(), descricao: $("#e-desc").value.trim() || null, url: $("#e-url").value.trim() || null, capa: $("#e-capa").value.trim() || null, dados: nd };
+      const reg = { consulente_id: it.consulente_id, fase: +$("#e-fase").value, modo: $("#e-modo").value || null, dimensoes: [...dlg.querySelectorAll(".e-dim:checked")].map((x) => x.value), tipo, secao: $("#e-secao").value.trim(), subtitulo: $("#e-sub").value.trim() || null, titulo: $("#e-titulo").value.trim(), descricao: $("#e-desc").value.trim() || null, url: $("#e-url").value.trim() || null, capa: $("#e-capa").value.trim() || null, dados: nd };
       const arq = $("#e-arq").files[0];
       if (arq) {
         if (arq.size > 20 * 1024 * 1024) throw new Error("O PDF precisa ter até 20 MB.");

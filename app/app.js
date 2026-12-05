@@ -1,0 +1,391 @@
+// Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
+import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js";
+
+/* ---------------- Metodologia ---------------- */
+const FASES = [
+  { n: 1, nome: "Investigação", desc: "Escuta da queixa, da história e do contexto." },
+  { n: 2, nome: "Liberação e ressignificação", desc: "Acolhimento de experiências e reconhecimento de padrões." },
+  { n: 3, nome: "Harmonização", desc: "Recursos complementares conforme a sua necessidade." },
+  { n: 4, nome: "Integração e sustentação", desc: "Meditação, afirmações e práticas do dia a dia." },
+  { n: 5, nome: "Autonomia", desc: "Perceber necessidades e cultivar o próprio equilíbrio." },
+];
+const DIMENSOES = ["Emocional", "Mental", "Relacional e sistêmica", "Energética", "Espiritual", "Fisiológica"];
+const MODOS = {
+  consultar: { nome: "Consultar", desc: "Guias e materiais de apoio" },
+  compreender: { nome: "Compreender", desc: "Vídeos e conteúdos explicativos" },
+  vivenciar: { nome: "Vivenciar", desc: "Áudios e meditações guiadas" },
+};
+const PILARES = {
+  consciencia: { nome: "Consciência", pergunta: "O que percebi sobre mim hoje?" },
+  percepcao: { nome: "Percepção", pergunta: "O que senti no corpo e nas emoções?" },
+  intencao: { nome: "Intenção", pergunta: "O que escolho cultivar a partir de agora?" },
+  autonomia: { nome: "Autonomia", pergunta: "Que recurso descobri em mim?" },
+};
+
+/* ---------------- Ícones ---------------- */
+const I = {
+  casa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  espiral: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 12a1.5 1.5 0 1 1 1.5 1.5A3 3 0 0 1 10.5 10.5 4.5 4.5 0 0 1 15 6a6 6 0 0 1 6 6 7.5 7.5 0 0 1-7.5 7.5A9 9 0 0 1 4.5 10.5"/></svg>',
+  livros: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/><path d="M8 7h7M8 11h5"/></svg>',
+  pena: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-8 0-13 5-14 14l-2 2"/><path d="M20 4c0 8-5 12-11 13M14 8l-6 6"/></svg>',
+  voltar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18 9 12l6-6"/></svg>',
+  seta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  cadeado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+  olho: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  lotus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c-4 0-8-2-9-6 3 0 6 1 9 6 3-5 6-6 9-6-1 4-5 6-9 6z"/><path d="M12 20c-2-3-2-8 0-13 2 5 2 10 0 13z"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>',
+  img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
+  chave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/></svg>',
+  celular: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>',
+  sair: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+};
+const iconeTipo = (t) => ({ pdf: I.doc, audio: ICONES.fone, meditacao: I.lotus, video: ICONES.play, imagem: I.img, calendario: I.cal, encontro: ICONES.agenda, relato: ICONES.zap, texto: I.pena }[t] || I.doc);
+const rotuloTipo = (t) => ({ pdf: "Material", audio: "Áudio", meditacao: "Meditação", video: "Vídeo", imagem: "Guia", calendario: "Calendário", encontro: "Encontro", relato: "Relato", texto: "Mensagem" }[t] || "");
+
+/* ---------------- Estado ---------------- */
+const S = { perfil: null, itens: [], prog: new Set(), diario: [], filtro: "Todas" };
+const ch = (item, dia) => item + ":" + dia;
+const caminho = (p) => (!p ? "" : /^(https?:|data:|\/)/.test(p) ? p : "../" + p.replace(/^\.\//, ""));
+const ehAudioProprio = (u) => /\.(mp3|m4a|aac|ogg|wav)(\?|$)/i.test(u || "");
+const feito = (it) => it.tipo === "calendario" ? diasFeitos(it) >= (+it.dados?.dias || 21) : S.prog.has(ch(it.id, 0));
+const diasFeitos = (it) => { let n = 0; S.prog.forEach((k) => { const [a, d] = k.split(":"); if (a === it.id && +d > 0) n++; }); return n; };
+const contaParaProgresso = (it) => !["relato", "texto", "encontro", "imagem"].includes(it.tipo);
+const faseDo = (it) => it.fase || 1;
+
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); }
+
+/* ---------------- Autenticação ---------------- */
+async function carregar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return telaLogin();
+  const uid = session.user.id;
+  const [{ data: p }, { data: itens }, { data: pr }, { data: di }] = await Promise.all([
+    sb.from("perfis").select("id,nome,papel,usuario").eq("id", uid).maybeSingle(),
+    sb.from("itens").select("*").eq("consulente_id", uid).eq("liberado", true).order("ordem"),
+    sb.from("progresso").select("item_id,dia").eq("consulente_id", uid),
+    sb.from("diario").select("*").eq("consulente_id", uid).order("criado_em", { ascending: false }),
+  ]);
+  if (!p) { await sb.auth.signOut(); return telaLogin("Seu acesso ainda não está ativo. Fale com a Thata."); }
+  if (p.papel === "admin") { location.href = "../admin.html"; return; }
+  S.perfil = p; S.itens = itens || []; S.diario = di || [];
+  S.prog = new Set((pr || []).map((x) => ch(x.item_id, x.dia)));
+  if (!location.hash || location.hash === "#/login") location.hash = "#/inicio"; else rotear();
+}
+
+function telaLogin(msg) {
+  document.body.classList.remove("app");
+  $("#raiz").innerHTML = `<div class="wrap"><header class="hero">${FLOR}<div class="logo-arch"><div class="inner"><img src="../img/logo.jpg" alt="Vivências da Thata, Terapeuta Integrativa" width="620" height="620"></div></div>
+    <h1 style="margin-top:28px">Seu <em>Espaço de Vivências</em></h1><p class="lead">Entre com o usuário e a senha que você recebeu pelo WhatsApp.</p></header>
+    <div class="bloco" style="margin-top:26px"><form class="form" id="f-login"><label>Usuário <input id="l-u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="ex.: marli"></label>
+    <label>Senha <span class="senha-box"><input id="l-s" type="password" autocomplete="current-password" required><button type="button" id="l-ver">Mostrar</button></span></label>
+    <p class="msg erro" id="l-e" ${msg ? "" : "hidden"}>${esc(msg || "")}</p><button class="btn" type="submit" id="l-b">Entrar</button></form>
+    <p style="margin:16px 0 0;font-size:.88rem">Esqueceu a senha? <a target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Olá, Thata! Preciso de ajuda para entrar no meu Espaço de Vivências.")}">Fale com a Thata</a></p></div></div>`;
+  $("#l-ver").onclick = () => { const i = $("#l-s"); const v = i.type === "password"; i.type = v ? "text" : "password"; $("#l-ver").textContent = v ? "Ocultar" : "Mostrar"; };
+  $("#f-login").onsubmit = async (e) => {
+    e.preventDefault(); const b = $("#l-b"); b.disabled = true; b.textContent = "Entrando…"; $("#l-e").hidden = true;
+    const { error } = await sb.auth.signInWithPassword({ email: emailDoUsuario($("#l-u").value), password: $("#l-s").value });
+    b.disabled = false; b.textContent = "Entrar";
+    if (error) { $("#l-e").textContent = "Usuário ou senha não conferem. Confira e tente de novo."; $("#l-e").hidden = false; return; }
+    document.body.classList.add("app"); $("#raiz").innerHTML = '<div class="carregando">Preparando o seu espaço…</div>'; carregar();
+  };
+}
+
+/* ---------------- Moldura do app ---------------- */
+function moldura(aba, conteudo, { voltar = null, titulo = null } = {}) {
+  try { if (["inicio", "jornada", "biblioteca", "diario"].includes(aba)) sessionStorage.setItem("aba", aba); } catch {}
+  document.body.classList.add("app");
+  const tab = (id, ic, nome) => `<a href="#/${id}" class="${aba === id ? "on" : ""}" ${aba === id ? 'aria-current="page"' : ""}>${ic}<span>${nome}</span></a>`;
+  $("#raiz").innerHTML = `
+    <header class="app-top">${voltar ? `<button class="voltar" aria-label="Voltar" id="b-voltar">${I.voltar}</button>` : ""}
+      <div class="marca">${voltar ? "" : '<img src="icone-192.png" alt="">'}<b>${esc(titulo || "Vivências da Thata")}</b></div>
+      <button class="perfil" aria-label="Meu perfil" id="b-perfil">${esc((S.perfil?.nome || "?")[0])}</button></header>
+    <main class="app-main"><div class="tela">${conteudo}</div></main>
+    <nav class="tabbar" aria-label="Navegação">${tab("inicio", I.casa, "Início")}${tab("jornada", I.espiral, "Jornada")}${tab("biblioteca", I.livros, "Biblioteca")}${tab("diario", I.pena, "Diário")}</nav>`;
+  if (voltar) $("#b-voltar").onclick = () => (history.length > 1 ? history.back() : (location.hash = voltar));
+  $("#b-perfil").onclick = () => (location.hash = "#/perfil");
+  window.scrollTo(0, 0);
+}
+
+function linhaItem(it) {
+  const capa = it.capa && it.tipo !== "imagem" ? `<img src="${esc(caminho(it.capa))}" alt="" loading="lazy">` : it.tipo === "imagem" && it.capa ? `<img src="${esc(caminho(it.capa))}" alt="" loading="lazy">` : iconeTipo(it.tipo);
+  const sub = it.tipo === "calendario" ? `${diasFeitos(it)} de ${it.dados?.dias || 21} dias` : it.tipo === "encontro" && it.dados?.quando ? dataBR(it.dados.quando, { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : (it.subtitulo || "");
+  return `<a class="it" href="#/item/${it.id}"><span class="mini">${capa}</span><span class="tx"><small>${esc(rotuloTipo(it.tipo))}</small><b>${esc(it.titulo)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>${contaParaProgresso(it) ? `<span class="ok ${feito(it) ? "on" : ""}" aria-label="${feito(it) ? "Concluído" : "Pendente"}">${ICONES.check}</span>` : ""}</a>`;
+}
+
+/* ---------------- Fases ---------------- */
+function estadoFases() {
+  const liberadas = new Set(S.itens.map(faseDo));
+  const atual = Math.max(0, ...liberadas);
+  return FASES.map((f) => ({ ...f, itens: S.itens.filter((i) => faseDo(i) === f.n), estado: !liberadas.has(f.n) ? (f.n < atual ? "feita" : "bloq") : f.n < atual ? "feita" : "atual" }));
+}
+function proximoItem() {
+  const fs = estadoFases(); const atual = fs.find((f) => f.estado === "atual");
+  const lista = atual ? atual.itens : S.itens;
+  const cal = lista.find((i) => i.tipo === "calendario" && !feito(i));
+  const med = lista.find((i) => i.tipo === "meditacao");
+  if (cal && med) return { it: med, extra: `Dia ${diasFeitos(cal) + 1} de ${cal.dados?.dias || 21}` };
+  const pend = lista.find((i) => contaParaProgresso(i) && !feito(i));
+  if (pend) return { it: pend };
+  const enc = lista.find((i) => i.tipo === "encontro" && i.dados?.quando && new Date(i.dados.quando) > new Date());
+  if (enc) return { it: enc, extra: "Seu próximo encontro" };
+  const rel = lista.find((i) => i.tipo === "relato");
+  return rel ? { it: rel, extra: "Compartilhe suas percepções" } : null;
+}
+
+/* ---------------- Telas ---------------- */
+function telaInicio() {
+  const conta = S.itens.filter(contaParaProgresso); const ok = conta.filter(feito).length;
+  const pct = conta.length ? Math.round((ok / conta.length) * 100) : 0;
+  const C = 2 * Math.PI * 38;
+  const prox = proximoItem(); const fs = estadoFases(); const atual = fs.find((f) => f.estado === "atual");
+  const hora = new Date().getHours(); const sauda = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
+  const enc = S.itens.find((i) => i.tipo === "encontro" && i.dados?.quando && new Date(i.dados.quando) > new Date());
+  const ultimos = S.diario.slice(0, 1);
+  moldura("inicio", `
+    <section class="boas"><div class="anel" role="img" aria-label="${pct}% da sua jornada concluída"><svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="38" fill="none" stroke="rgba(248,237,223,.12)" stroke-width="7"/><circle cx="44" cy="44" r="38" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/><defs><linearGradient id="g"><stop offset="0" stop-color="#4d6b45"/><stop offset="1" stop-color="#e6cc85"/></linearGradient></defs></svg><span class="pct">${pct}%</span></div>
+      <div><p style="margin:0">${sauda},</p><h1><em>${esc(S.perfil.nome)}</em></h1><p>${atual ? `Fase ${atual.n} · ${esc(atual.nome)}` : "Sua jornada está sendo preparada"}</p></div></section>
+    ${prox ? `<button class="destaque" id="b-prox">${prox.it.capa && prox.it.tipo !== "imagem" ? `<div class="capa" style="background-image:url('${esc(caminho(prox.it.capa))}')"></div>` : ""}<p class="rot">${esc(prox.extra || "Sua etapa de agora")}</p><h2>${esc(prox.it.titulo)}</h2>${prox.it.subtitulo ? `<p>${esc(prox.it.subtitulo)}</p>` : ""}<span class="ir">Continuar ${I.seta}</span></button>`
+      : `<div class="vazio">Seus conteúdos aparecerão aqui assim que a Thata liberar. 💛</div>`}
+    ${enc ? `<div class="titulo-sec"><h3>Próximo encontro</h3></div>${linhaItem(enc)}` : ""}
+    <div class="titulo-sec"><h3>Para você</h3></div>
+    <div class="atalhos">
+      <button class="atalho" data-ir="#/jornada">${I.espiral}<b>Minha jornada</b><small>${fs.filter((f) => f.estado === "feita").length} de 5 fases concluídas</small></button>
+      <button class="atalho" data-ir="#/diario/novo">${I.pena}<b>Registrar</b><small>Anote suas percepções de hoje</small></button>
+      <button class="atalho" data-ir="#/biblioteca">${I.livros}<b>Biblioteca</b><small>${S.itens.filter((i) => i.modo).length} materiais</small></button>
+      <a class="atalho" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Olá, Thata! Aqui é ${S.perfil.nome}.`)}" style="text-decoration:none">${ICONES.zap}<b>Falar com a Thata</b><small>Pelo WhatsApp</small></a>
+    </div>
+    ${ultimos.length ? `<div class="titulo-sec"><h3>Seu último registro</h3><a href="#/diario">Ver diário</a></div>${cartaoRegistro(ultimos[0], false)}` : ""}
+    <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p>`);
+  $("#b-prox") && ($("#b-prox").onclick = () => (location.hash = "#/item/" + prox.it.id));
+  document.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.ir)));
+}
+
+function telaJornada() {
+  const fs = estadoFases();
+  moldura("jornada", `<h1 class="tela-titulo">Minha jornada</h1><p class="tela-sub">Cada fase prepara a próxima. Siga no seu ritmo.</p>
+    <ol class="fases">${fs.map((f) => {
+      const n = f.itens.filter(contaParaProgresso), ok = n.filter(feito).length;
+      const info = f.estado === "bloq" ? "Em breve" : n.length ? (f.estado === "feita" && ok === n.length ? "Concluída" : `${ok} de ${n.length} concluídos`) : f.estado === "feita" ? "Vivida nos atendimentos" : "Disponível";
+      const no = f.estado === "feita" ? ICONES.check : f.estado === "bloq" ? I.cadeado : f.n;
+      const tag = f.estado === "bloq" ? "div" : "button";
+      return `<li class="fase ${f.estado}"><span class="no" aria-hidden="true">${no}</span><${tag} class="card-f" ${f.estado === "bloq" ? 'aria-disabled="true"' : `data-f="${f.n}"`}><small>Fase ${f.n}${f.estado === "atual" ? " · agora" : ""}</small><b>${esc(f.nome)}</b><span>${f.estado === "bloq" ? esc(f.desc) : esc(info)}</span></${tag}></li>`;
+    }).join("")}</ol>`);
+  document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => (location.hash = "#/fase/" + b.dataset.f)));
+}
+
+function telaFase(n) {
+  const f = FASES.find((x) => x.n === +n); if (!f) return (location.hash = "#/jornada");
+  const its = S.itens.filter((i) => faseDo(i) === f.n);
+  moldura("jornada", `<p class="eyebrow" style="margin:4px 0 0">Fase ${f.n}</p><h1 class="tela-titulo">${esc(f.nome)}</h1><p class="tela-sub">${esc(f.desc)}</p>
+    ${its.length ? `<div class="itens">${its.map(linhaItem).join("")}</div>` : '<div class="vazio">Os conteúdos desta fase serão liberados em breve.</div>'}`, { voltar: "#/jornada", titulo: "Jornada" });
+}
+
+function telaBiblioteca() {
+  const its = S.itens.filter((i) => i.modo && (S.filtro === "Todas" || (i.dimensoes || []).includes(S.filtro)));
+  const dimsUsadas = DIMENSOES.filter((d) => S.itens.some((i) => (i.dimensoes || []).includes(d)));
+  const icModo = { consultar: I.doc, compreender: I.olho, vivenciar: I.lotus };
+  moldura("biblioteca", `<h1 class="tela-titulo">Biblioteca</h1><p class="tela-sub">O guia permite consultar; o vídeo, compreender; a meditação, vivenciar.</p>
+    ${dimsUsadas.length ? `<div class="chips" role="group" aria-label="Filtrar por dimensão">${["Todas", ...dimsUsadas].map((d) => `<button class="chip ${S.filtro === d ? "on" : ""}" data-d="${esc(d)}">${esc(d)}</button>`).join("")}</div>` : ""}
+    ${Object.entries(MODOS).map(([k, m]) => { const l = its.filter((i) => i.modo === k); return l.length ? `<div class="modo-h">${icModo[k]}<b>${m.nome}</b><span>· ${m.desc}</span></div><div class="itens">${l.map(linhaItem).join("")}</div>` : ""; }).join("") || '<div class="vazio">Nenhum material por aqui ainda.</div>'}`);
+  document.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { S.filtro = b.dataset.d; telaBiblioteca(); }));
+}
+
+function cartaoRegistro(r, acoes = true) {
+  const it = r.item_id ? S.itens.find((i) => i.id === r.item_id) : null;
+  return `<article class="registro"><header><span>${r.pilar ? esc(PILARES[r.pilar]?.nome || "") : "Registro"}${it ? " · " + esc(it.titulo) : ""}</span><span>${dataBR(r.criado_em, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span></header>
+    <p>${esc(r.texto)}</p>${acoes ? `<footer><span>${r.compartilhado ? "Compartilhado com a Thata 💛" : "Só para você 🔒"}</span><button data-apaga="${r.id}">Apagar</button></footer>` : ""}</article>`;
+}
+
+function telaDiario() {
+  moldura("diario", `<h1 class="tela-titulo">Meu diário</h1><p class="tela-sub">Após cada prática, reserve alguns minutos para registrar suas percepções.</p>
+    <button class="btn" id="b-novo">${I.pena} Novo registro</button>
+    <div style="margin-top:18px">${S.diario.length ? S.diario.map((r) => cartaoRegistro(r)).join("") : '<div class="vazio">Seus registros aparecerão aqui. Você escolhe o que fica só para você e o que compartilha com a Thata.</div>'}</div>`);
+  $("#b-novo").onclick = () => (location.hash = "#/diario/novo");
+  document.querySelectorAll("[data-apaga]").forEach((b) => (b.onclick = async () => {
+    if (!confirm("Apagar este registro?")) return;
+    const { error } = await sb.from("diario").delete().eq("id", b.dataset.apaga);
+    if (error) return toast("Não consegui apagar agora.");
+    S.diario = S.diario.filter((x) => x.id !== b.dataset.apaga); telaDiario(); toast("Registro apagado");
+  }));
+}
+
+function telaNovoRegistro(itemId) {
+  const it = itemId ? S.itens.find((i) => i.id === itemId) : null;
+  let pilar = "percepcao", compartilha = true;
+  moldura("diario", `<h1 class="tela-titulo">Novo registro</h1><p class="tela-sub">${it ? `Sobre: <b>${esc(it.titulo)}</b>` : "Escolha um olhar para guiar a escrita:"}</p>
+    <div class="pilares">${Object.entries(PILARES).map(([k, p]) => `<button class="pilar ${k === pilar ? "on" : ""}" data-p="${k}"><b>${p.nome}</b><small>${p.pergunta}</small></button>`).join("")}</div>
+    <form class="form" id="f-reg"><label><span id="pergunta">${PILARES[pilar].pergunta}</span><textarea id="r-txt" rows="7" required maxlength="10000" placeholder="Escreva livremente…"></textarea></label>
+      <div class="switch-l"><span>Compartilhar com a Thata</span><button type="button" class="sw on" id="r-sw" role="switch" aria-checked="true" aria-label="Compartilhar com a Thata"></button></div>
+      <p style="font-size:.8rem;color:var(--cream-300);margin:0">Se preferir gravar um áudio, envie direto para a Thata pelo WhatsApp.</p>
+      <button class="btn" type="submit" id="r-ok">Salvar registro</button></form>`, { voltar: "#/diario", titulo: "Diário" });
+  document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { pilar = b.dataset.p; document.querySelectorAll("[data-p]").forEach((x) => x.classList.toggle("on", x === b)); $("#pergunta").textContent = PILARES[pilar].pergunta; }));
+  $("#r-sw").onclick = () => { compartilha = !compartilha; $("#r-sw").classList.toggle("on", compartilha); $("#r-sw").setAttribute("aria-checked", compartilha); };
+  $("#f-reg").onsubmit = async (e) => {
+    e.preventDefault(); const t = $("#r-txt").value.trim(); if (!t) return;
+    const b = $("#r-ok"); b.disabled = true; b.textContent = "Salvando…";
+    const { data, error } = await sb.from("diario").insert({ consulente_id: S.perfil.id, item_id: it?.id || null, pilar, texto: t, compartilhado: compartilha }).select().single();
+    b.disabled = false; b.textContent = "Salvar registro";
+    if (error) return toast("Não consegui salvar. Verifique a internet.");
+    S.diario.unshift(data); toast("Registro salvo 💛"); location.hash = "#/diario";
+  };
+}
+
+function telaPerfil() {
+  moldura("", `<div style="text-align:center;margin:10px 0 22px"><div class="logo-arch mini"><div class="inner"><img src="../img/logo.jpg" alt=""></div></div><h1 class="tela-titulo" style="margin-top:14px">${esc(S.perfil.nome)}</h1><p class="tela-sub" style="margin:0">Usuário: ${esc(S.perfil.usuario || "")}</p></div>
+    <div class="menu">
+      <button id="m-senha">${I.chave}Trocar minha senha</button>
+      <button id="m-instalar">${I.celular}Instalar no meu celular</button>
+      <a target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Olá, Thata! Aqui é ${S.perfil.nome}.`)}">${ICONES.zap}Falar com a Thata</a>
+      <button class="sair-m" id="m-sair">${I.sair}Sair</button>
+    </div><p class="pilares-rodape">Vivências da Thata · Terapeuta Integrativa</p>`, { voltar: "#/inicio", titulo: "Meu perfil" });
+  $("#m-senha").onclick = () => (location.hash = "#/senha");
+  $("#m-instalar").onclick = () => (location.hash = "#/instalar");
+  $("#m-sair").onclick = async () => { await sb.auth.signOut(); location.hash = ""; telaLogin(); };
+}
+
+function telaInstalar() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  moldura("", `<h1 class="tela-titulo">Instalar no celular</h1><p class="tela-sub">Tenha o seu Espaço de Vivências na tela inicial, como um aplicativo.</p>
+    <div class="bloco" style="text-align:left">${ios ? `<p><b>No iPhone (Safari):</b></p><p>1. Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).<br>2. Role e toque em <b>Adicionar à Tela de Início</b>.<br>3. Toque em <b>Adicionar</b>.</p>` : `<p><b>No Android (Chrome):</b></p><p>1. Toque nos <b>três pontinhos</b> no canto superior.<br>2. Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.<br>3. Confirme.</p>`}<p style="margin:0">Pronto! O ícone das Vivências aparece junto com seus outros apps. 🌿</p></div>`, { voltar: "#/perfil", titulo: "Instalar" });
+}
+
+function telaSenha() {
+  moldura("", `<h1 class="tela-titulo">Trocar minha senha</h1><p class="tela-sub">Escolha uma senha fácil de lembrar para você e difícil de adivinhar para os outros.</p>
+    <form class="form" id="f-s"><label>Senha atual <input id="s-a" type="password" autocomplete="current-password" required></label>
+    <label>Nova senha (mínimo 6 caracteres) <input id="s-n" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label>Repita a nova senha <input id="s-n2" type="password" autocomplete="new-password" minlength="6" required></label>
+    <p class="msg erro" id="s-e" hidden></p><button class="btn" type="submit" id="s-b">Salvar nova senha</button></form>`, { voltar: "#/perfil", titulo: "Minha senha" });
+  $("#f-s").onsubmit = async (e) => {
+    e.preventDefault(); const er = $("#s-e"), b = $("#s-b"), n = $("#s-n").value; er.hidden = true;
+    if (n !== $("#s-n2").value) { er.textContent = "As duas novas senhas não estão iguais."; er.hidden = false; return; }
+    b.disabled = true; b.textContent = "Salvando…";
+    const { data: { user } } = await sb.auth.getUser();
+    const c = await sb.auth.signInWithPassword({ email: user.email, password: $("#s-a").value });
+    if (c.error) { b.disabled = false; b.textContent = "Salvar nova senha"; er.textContent = "A senha atual não confere."; er.hidden = false; return; }
+    const { error } = await sb.auth.updateUser({ password: n });
+    b.disabled = false; b.textContent = "Salvar nova senha";
+    if (error) { er.textContent = /different|same/i.test(error.message) ? "A nova senha precisa ser diferente da atual." : "Não consegui trocar agora. Tente de novo."; er.hidden = false; return; }
+    toast("Senha alterada ✓"); location.hash = "#/perfil";
+  };
+}
+
+/* ---------------- Detalhe do item ---------------- */
+async function alternar(itemId, dia) {
+  const k = ch(itemId, dia), tinha = S.prog.has(k);
+  tinha ? S.prog.delete(k) : S.prog.add(k);
+  const r = tinha ? await sb.from("progresso").delete().eq("item_id", itemId).eq("dia", dia) : await sb.from("progresso").insert({ consulente_id: S.perfil.id, item_id: itemId, dia });
+  if (r.error) { tinha ? S.prog.add(k) : S.prog.delete(k); toast("Não consegui salvar. Verifique a internet."); return false; }
+  return true;
+}
+
+function botaoConcluir(it) {
+  return `<button class="feito ${feito(it) ? "on" : ""}" id="b-feito" aria-pressed="${feito(it)}">${ICONES.check}${feito(it) ? "Concluído" : "Marcar como concluído"}</button>`;
+}
+
+function fmtT(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+
+function telaItem(id) {
+  const it = S.itens.find((i) => i.id === id); if (!it) return (location.hash = "#/inicio");
+  const d = it.dados || {}, f = FASES.find((x) => x.n === faseDo(it));
+  const tags = [...(it.dimensoes || [])].map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+  const cabec = `${it.subtitulo ? `<p class="eyebrow" style="margin:0">${esc(it.subtitulo)}</p>` : ""}<h1>${esc(it.titulo)}</h1>${tags ? `<div class="tags">${tags}</div>` : ""}`;
+  const txt = it.descricao ? `<p class="txt">${esc(it.descricao)}</p>` : "";
+  let corpo = "";
+
+  if (it.tipo === "audio" || it.tipo === "meditacao" || it.tipo === "video") {
+    const fonte = d.audio || (ehAudioProprio(it.url) ? it.url : "");
+    if (fonte) {
+      corpo = `${it.capa ? `<div class="det-capa" style="background-image:url('${esc(caminho(it.capa))}')"></div>` : ""}${cabec}
+        <div class="player"><div class="linha"><button class="pp" id="pp" aria-label="Tocar">${ICONES.play}</button><div style="flex:1"><input type="range" id="barra" min="0" max="100" value="0" step="0.1" aria-label="Posição do áudio"><div class="tempo"><span id="t1">0:00</span><span id="t2">--:--</span></div></div></div>
+        <div class="pulos"><button id="v15">↺ 15 s</button><button id="a15">15 s ↻</button></div><audio id="aud" preload="metadata" src="${esc(caminho(fonte))}"></audio></div>${txt}`;
+    } else {
+      const yid = idYouTube(it.url);
+      corpo = `${cabec}<div class="yt" id="yt"><button class="capa" id="yt-capa" aria-label="Iniciar" style="background-image:url('${esc(it.capa ? caminho(it.capa) : `https://i.ytimg.com/vi/${yid}/hqdefault.jpg`)}')"><span class="play">${ICONES.play}</span></button></div>
+        <p class="dica-yt">Toca aqui mesmo, sem sair do app. 🎧</p>${txt}`;
+    }
+    corpo += d.guia ? `<button class="btn sec" id="b-guia" style="margin-bottom:12px">${I.img} ${esc(d.guia_titulo || "Ver guia visual")}</button>` : "";
+    corpo += botaoConcluir(it) + `<button class="btn sec" id="b-reg" style="margin-top:14px">${I.pena} Registrar minhas percepções</button>`;
+  } else if (it.tipo === "pdf") {
+    corpo = `<div style="text-align:center;color:var(--gold-300);margin:10px 0">${ICONES.doc}</div>${cabec}${txt}<button class="btn" id="b-pdf">${esc(d.botao || "Abrir meu material")}</button><div style="margin-top:12px">${botaoConcluir(it)}</div>`;
+  } else if (it.tipo === "imagem") {
+    corpo = `${cabec}${txt}<button type="button" class="ampliar" id="b-amp" aria-label="Ampliar"><img src="${esc(caminho(it.capa))}" alt="${esc(it.titulo)}"><span class="lupa">Ampliar</span></button>`;
+  } else if (it.tipo === "calendario") {
+    const total = +d.dias || 21;
+    corpo = `${cabec}${txt || '<p class="txt">A cada dia, toque no círculo para marcar. Se tocar por engano, é só tocar de novo.</p>'}<ol class="cal" id="cal">${Array.from({ length: total }, (_, i) => `<li><button type="button" class="dia" data-d="${i + 1}"><span>${i + 1}</span>${ICONES.check}</button></li>`).join("")}</ol>
+      <div class="prog-txt"><span>Seu caminho</span><span><strong id="cont">0</strong> de ${total} dias</span></div><div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" id="bar"><i></i></div>
+      <div class="parabens" id="parab" hidden role="status"><h4>Você completou os ${total} dias ✨</h4><p>${esc(d.mensagem_final || "Que bonito ver você chegar até aqui. Cada dia foi um gesto de cuidado e de presença consigo mesma. Celebre esse reencontro: ele é seu e continua vivo em você.")}</p></div>
+      ${d.afirmacao ? `<p class="afirmacao" style="text-align:center">“${esc(d.afirmacao)}”</p>` : ""}`;
+  } else if (it.tipo === "encontro") {
+    const q = d.quando ? new Date(d.quando) : null; const fim = q ? new Date(q.getTime() + 3600e3) : null;
+    const fmt = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const dia = q ? dataBR(d.quando, { weekday: "long", day: "2-digit", month: "2-digit" }) : "";
+    corpo = `${cabec}${q ? `<div style="text-align:center"><div class="quando"><span class="d">${esc(dia.charAt(0).toUpperCase() + dia.slice(1))}</span><span class="h">às ${esc(dataBR(d.quando, { hour: "2-digit", minute: "2-digit" }).replace(":00", "h").replace(":", "h"))} · horário de Brasília</span><span class="m">${esc(d.modalidade || "Videochamada")}</span></div></div>` : ""}${txt}${d.aviso ? `<p class="afirmacao" style="text-align:center;font-size:1.2rem">${esc(d.aviso)}</p>` : ""}
+      ${q ? `<a class="btn sec" style="margin-top:16px" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(it.titulo + " — Vivências da Thata")}&dates=${fmt(q)}/${fmt(fim)}">${ICONES.agenda}Adicionar à minha agenda</a>` : ""}`;
+  } else if (it.tipo === "relato") {
+    const msg = d.mensagem || `Olá, Thata! Aqui é ${S.perfil.nome}. Concluí as vivências e quero compartilhar meu relato.`;
+    corpo = `${cabec}${txt}<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}">${ICONES.zap}${esc(d.botao || "Enviar meu relato pelo WhatsApp")}</a><button class="btn sec" id="b-reg" style="margin-top:12px">${I.pena} Escrever no meu diário</button>`;
+  } else {
+    corpo = `${cabec}${txt}${it.url ? `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">${esc(d.botao || "Abrir")}</a>` : ""}`;
+  }
+
+  moldura(sessionStorage.getItem("aba") || "jornada", `<div class="det">${corpo}</div>`, { voltar: "#/fase/" + faseDo(it), titulo: f ? f.nome : "Jornada" });
+
+  // ligações
+  const bf = $("#b-feito");
+  if (bf) bf.onclick = async () => { if (await alternar(it.id, 0)) { const on = feito(it); bf.classList.toggle("on", on); bf.innerHTML = ICONES.check + (on ? "Concluído" : "Marcar como concluído"); if (on) toast("Etapa concluída ✨"); } };
+  $("#b-reg") && ($("#b-reg").onclick = () => (location.hash = "#/diario/novo/" + it.id));
+  $("#b-guia") && ($("#b-guia").onclick = () => ampliar(caminho(d.guia), d.guia_titulo));
+  $("#b-amp") && ($("#b-amp").onclick = () => ampliar(caminho(it.capa), it.titulo));
+  if ($("#yt-capa")) $("#yt-capa").onclick = () => { $("#yt").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${idYouTube(it.url)}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(it.titulo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; };
+  if ($("#aud")) ligarPlayer(it);
+  if ($("#b-pdf")) $("#b-pdf").onclick = async () => {
+    if (it.arquivo) {
+      const w = window.open("", "_blank"); const b = $("#b-pdf"), t = b.textContent; b.disabled = true; b.textContent = "Abrindo…";
+      const { data, error } = await sb.storage.from("materiais").createSignedUrl(it.arquivo, 3600);
+      b.disabled = false; b.textContent = t;
+      if (error || !data) { w?.close(); return toast("Não consegui abrir agora. Tente de novo."); }
+      if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+    } else if (it.url) window.open(it.url, "_blank", "noopener");
+  };
+  if ($("#cal")) {
+    const total = +d.dias || 21;
+    const pinta = () => { let n = 0; document.querySelectorAll(".dia").forEach((b) => { const on = S.prog.has(ch(it.id, +b.dataset.d)); if (on) n++; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", `Dia ${b.dataset.d}${on ? ", concluído" : ""}`); }); $("#cont").textContent = n; $("#bar i").style.width = (n / total) * 100 + "%"; $("#bar").setAttribute("aria-valuenow", n); $("#parab").hidden = n < total; };
+    $("#cal").onclick = async (e) => { const b = e.target.closest(".dia"); if (!b) return; const k = ch(it.id, +b.dataset.d); const antes = S.prog.has(k); S.prog[antes ? "delete" : "add"](k); pinta(); S.prog[antes ? "add" : "delete"](k); await alternar(it.id, +b.dataset.d); pinta(); };
+    pinta();
+  }
+}
+
+function ligarPlayer(it) {
+  const a = $("#aud"), pp = $("#pp"), barra = $("#barra");
+  const atualiza = () => { pp.innerHTML = a.paused ? ICONES.play : I.pause; pp.setAttribute("aria-label", a.paused ? "Tocar" : "Pausar"); };
+  pp.onclick = () => (a.paused ? a.play() : a.pause());
+  a.onplay = a.onpause = atualiza;
+  a.onloadedmetadata = () => ($("#t2").textContent = fmtT(a.duration));
+  a.ontimeupdate = () => { if (a.duration) barra.value = (a.currentTime / a.duration) * 100; $("#t1").textContent = fmtT(a.currentTime); };
+  barra.oninput = () => { if (a.duration) a.currentTime = (barra.value / 100) * a.duration; };
+  $("#v15").onclick = () => (a.currentTime = Math.max(0, a.currentTime - 15));
+  $("#a15").onclick = () => (a.currentTime = Math.min(a.duration || 0, a.currentTime + 15));
+  a.onended = async () => { if (!feito(it)) { await alternar(it.id, 0); toast("Etapa concluída ✨"); const bf = $("#b-feito"); if (bf) { bf.classList.add("on"); bf.innerHTML = ICONES.check + "Concluído"; } } };
+  if ("mediaSession" in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: it.titulo, artist: "Vivências da Thata", album: it.subtitulo || "", artwork: [{ src: new URL(it.capa ? caminho(it.capa) : "icone-512.png", location.href).href, sizes: "512x512" }] });
+    navigator.mediaSession.setActionHandler("seekbackward", () => (a.currentTime = Math.max(0, a.currentTime - 15)));
+    navigator.mediaSession.setActionHandler("seekforward", () => (a.currentTime = Math.min(a.duration || 0, a.currentTime + 15)));
+  }
+}
+
+/* ---------------- Rotas ---------------- */
+function rotear() {
+  if (!S.perfil) return;
+  document.querySelectorAll("audio").forEach((a) => a.pause());
+  const [, rota, a, b] = (location.hash || "#/inicio").split("/");
+  ({
+    inicio: telaInicio, jornada: telaJornada, biblioteca: telaBiblioteca, perfil: telaPerfil, senha: telaSenha, instalar: telaInstalar,
+    fase: () => telaFase(a), item: () => telaItem(a),
+    diario: () => (a === "novo" ? telaNovoRegistro(b) : telaDiario()),
+  }[rota] || telaInicio)();
+}
+window.addEventListener("hashchange", rotear);
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") { S.perfil = null; telaLogin(); } });
+carregar();
