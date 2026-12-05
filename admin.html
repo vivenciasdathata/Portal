@@ -163,7 +163,7 @@ $("#b-nova").onclick = () => {
 };
 
 function mensagemAcesso(nome, usuario, senha) {
-  return `Oi, ${nome}! 🌿\n\nSeu Espaço de Vivências está pronto. Acesse pelo link:\n${PORTAL}\n\n👤 Usuário: ${usuario}\n🔑 Senha: ${senha}\n\nSiga a ordem dos conteúdos, no seu tempo. Qualquer dúvida, me chama por aqui. 💛\n\nCom carinho,\nThata`;
+  return `Oi, ${nome}! 🌿\n\nSeu Espaço de Vivências está pronto. Acesse pelo link:\n${PORTAL}\n\n👤 Usuário: ${usuario}\n🔑 Senha: ${senha}\n\nSe quiser, você pode trocar a senha depois, tocando em "Minha senha" no topo da página.\n\nSiga a ordem dos conteúdos, no seu tempo. Qualquer dúvida, me chama por aqui. 💛\n\nCom carinho,\nThata`;
 }
 async function copiar(t, bt) { try { await navigator.clipboard.writeText(t); const o = bt.textContent; bt.textContent = "Copiado ✓"; setTimeout(() => (bt.textContent = o), 1600); } catch { prompt("Copie a mensagem:", t); } }
 
