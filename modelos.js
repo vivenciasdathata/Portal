@@ -43,9 +43,9 @@ export const MODELOS = {
 
 export const TIPOS = {
   pdf: "PDF / material",
-  audio: "Áudio (YouTube)",
-  meditacao: "Meditação (vídeo na página)",
-  video: "Vídeo (YouTube na página)",
+  audio: "Áudio (passo da vivência)",
+  meditacao: "Meditação",
+  video: "Vídeo (YouTube)",
   imagem: "Imagem ampliável",
   calendario: "Calendário de dias",
   encontro: "Encontro",
