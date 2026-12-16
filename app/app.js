@@ -394,7 +394,8 @@ function telaItem(id) {
   };
   $("#b-guia") && ($("#b-guia").onclick = () => ampliar(caminho(d.guia), d.guia_titulo));
   $("#b-amp") && ($("#b-amp").onclick = () => ampliar(caminho(it.capa), it.titulo));
-  if ($("#yt-capa")) $("#yt-capa").onclick = () => { $("#yt").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${idYouTube(it.url)}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(it.titulo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; };
+  const driveV = (it.url || "").match(/drive\.google\.com\/file\/d\/([^/?#]+)/);
+  if ($("#yt-capa")) $("#yt-capa").onclick = () => { $("#yt").innerHTML = driveV ? `<iframe src="https://drive.google.com/file/d/${driveV[1]}/preview" title="${esc(it.titulo)}" allow="autoplay; fullscreen" allowfullscreen></iframe>` : `<iframe src="https://www.youtube-nocookie.com/embed/${idYouTube(it.url)}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(it.titulo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; };
   if ($("#aud")) ligarPlayer(it);
   if ($("#b-pdf")) $("#b-pdf").onclick = () => (location.hash = "#/ler/" + it.id);
   if ($("#cal")) {
