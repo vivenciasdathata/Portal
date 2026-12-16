@@ -167,3 +167,4 @@ button.card-f{cursor:pointer}
 .folha .btn{margin-top:14px}
 .reg-humor{margin:0 0 6px!important;font-size:.9rem!important;color:var(--gold-300)}
 .reg-check{margin:0 0 6px;padding-left:20px;font-size:.88rem;color:var(--cream-300)}
+.det-capa.quad{aspect-ratio:1/1;max-width:300px;margin:4px auto 18px;border-radius:20px;box-shadow:0 14px 34px rgba(0,0,0,.35)}

@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "8";
+const VERSAO = "9";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -58,7 +58,10 @@ const ehAudioProprio = (u) => /\.(mp3|m4a|aac|ogg|wav)(\?|$)/i.test(u || "");
 const feito = (it) => it.tipo === "calendario" ? diasFeitos(it) >= (+it.dados?.dias || 21) : S.prog.has(ch(it.id, 0));
 const diasFeitos = (it) => { let n = 0; S.prog.forEach((k) => { const [a, d] = k.split(":"); if (a === it.id && +d > 0) n++; }); return n; };
 const contaParaProgresso = (it) => !["relato", "texto", "encontro", "imagem"].includes(it.tipo);
-const faseDo = (it) => it.fase || ({ "Investigação": 1, "Sentido Biológico": 2, "Harmonização": 3, "Integração e sustentação": 4, "Autonomia": 5 }[it.secao] || 2);
+const TRILHA = "Jornada dos Chakras";
+const ehTrilha = (it) => it.secao === TRILHA;
+const doPercurso = () => S.itens.filter((i) => !ehTrilha(i));
+const faseDo = (it) => ehTrilha(it) ? 0 : it.fase || ({ "Investigação": 1, "Sentido Biológico": 2, "Harmonização": 3, "Integração e sustentação": 4, "Autonomia": 5 }[it.secao] || 2);
 
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); }
 
@@ -122,13 +125,13 @@ function linhaItem(it) {
 
 /* ---------------- Fases ---------------- */
 function estadoFases() {
-  const liberadas = new Set(S.itens.map(faseDo));
+  const liberadas = new Set(doPercurso().map(faseDo));
   const atual = Math.max(0, ...liberadas);
   return FASES.map((f) => ({ ...f, itens: S.itens.filter((i) => faseDo(i) === f.n), estado: !liberadas.has(f.n) ? (f.n < atual ? "feita" : "bloq") : f.n < atual ? "feita" : "atual" }));
 }
 function proximoItem() {
   const fs = estadoFases(); const atual = fs.find((f) => f.estado === "atual");
-  const lista = atual ? atual.itens : S.itens;
+  const lista = atual ? atual.itens : doPercurso();
   const cal = lista.find((i) => i.tipo === "calendario" && !feito(i));
   const med = lista.find((i) => i.tipo === "meditacao");
   if (cal && med) return { it: med, extra: `Dia ${diasFeitos(cal) + 1} de ${cal.dados?.dias || 21}` };
@@ -142,7 +145,7 @@ function proximoItem() {
 
 /* ---------------- Telas ---------------- */
 function telaInicio() {
-  const conta = S.itens.filter(contaParaProgresso); const ok = conta.filter(feito).length;
+  const conta = doPercurso().filter(contaParaProgresso); const ok = conta.filter(feito).length;
   const pct = conta.length ? Math.round((ok / conta.length) * 100) : 0;
   const C = 2 * Math.PI * 38;
   const prox = proximoItem(); const fs = estadoFases(); const atual = fs.find((f) => f.estado === "atual");
@@ -154,6 +157,7 @@ function telaInicio() {
       <div><p style="margin:0">${sauda},</p><h1><em>${esc(S.perfil.nome)}</em></h1><p>${atual ? `Fase ${atual.n} · ${esc(atual.nome)}` : "Sua jornada está sendo preparada"}</p></div></section>
     ${prox ? `<button class="destaque" id="b-prox">${prox.it.capa && prox.it.tipo !== "imagem" ? `<div class="capa" style="background-image:url('${esc(caminho(prox.it.capa))}')"></div>` : ""}<p class="rot">${esc(prox.extra || "Sua etapa de agora")}</p><h2>${esc(prox.it.titulo)}</h2>${prox.it.subtitulo ? `<p>${esc(prox.it.subtitulo)}</p>` : ""}<span class="ir">Continuar ${I.seta}</span></button>`
       : `<div class="vazio">Seus conteúdos aparecerão aqui assim que a Thata liberar. 💛</div>`}
+    ${cartaoTrilha()}
     ${enc ? `<div class="titulo-sec"><h3>Próximo encontro</h3></div>${linhaItem(enc)}` : ""}
     <div class="titulo-sec"><h3>Para você</h3></div>
     <div class="atalhos">
@@ -165,7 +169,28 @@ function telaInicio() {
     ${ultimos.length ? `<div class="titulo-sec"><h3>Seu último registro</h3><a href="#/diario">Ver diário</a></div>${cartaoRegistro(ultimos[0], false)}` : ""}
     <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p>`);
   $("#b-prox") && ($("#b-prox").onclick = () => (location.hash = "#/item/" + prox.it.id));
+  $("#b-trilha") && ($("#b-trilha").onclick = () => (location.hash = "#/trilha"));
   document.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.ir)));
+}
+
+function cartaoTrilha() {
+  const its = S.itens.filter(ehTrilha); if (!its.length) return "";
+  const n = its.filter(contaParaProgresso), ok = n.filter(feito).length;
+  return `<div class="titulo-sec"><h3>Um presente para você</h3></div>
+    <button class="destaque" id="b-trilha"><div class="capa" style="background-image:url('${esc(caminho("img/chakras/serie-16x9.jpg"))}')"></div><p class="rot">${ok ? `${ok} de ${n.length} concluídos` : "Liberada para você"}</p><h2>${TRILHA}</h2><p>Videoaulas, meditações e guia para cuidar dos seus chakras no dia a dia.</p><span class="ir">${ok ? "Continuar" : "Começar"} ${I.seta}</span></button>`;
+}
+
+function telaTrilha() {
+  const its = S.itens.filter(ehTrilha);
+  const n = its.filter(contaParaProgresso), ok = n.filter(feito).length;
+  const grupo = (nome, lista) => lista.length ? `<div class="titulo-sec"><h3>${nome}</h3></div><div class="itens">${lista.map(linhaItem).join("")}</div>` : "";
+  const g = (k) => its.filter((i) => (i.dados?.grupo || "") === k);
+  moldura("inicio", `<div class="det-capa" style="background-image:url('${esc(caminho("img/chakras/serie-16x9.jpg"))}');border-radius:0 0 22px 22px"></div>
+    <p class="eyebrow" style="margin:0">Um presente para você · ${ok} de ${n.length} concluídos</p><h1 class="tela-titulo">${TRILHA}</h1>
+    <p class="tela-sub">Preparei este caminho com muito carinho para você conhecer os seus chakras e cultivar o seu equilíbrio. Sugiro seguir a ordem abaixo, no seu ritmo. Depois, a meditação curta pode acompanhar o seu dia a dia. 💛</p>
+    ${grupo("O caminho", g("caminho"))}${grupo("Para praticar sempre", g("pratica"))}${grupo("Só a música", g("trilha"))}
+    ${grupo("Outros", its.filter((i) => !["caminho", "pratica", "trilha"].includes(i.dados?.grupo)))}
+    <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p>`, { voltar: "#/inicio", titulo: TRILHA });
 }
 
 function telaJornada() {
@@ -305,7 +330,7 @@ function telaItem(id) {
   if (it.tipo === "audio" || it.tipo === "meditacao" || it.tipo === "video") {
     const fonte = it.arquivo ? "cofre" : d.audio || (ehAudioProprio(it.url) ? it.url : "");
     if (fonte) {
-      corpo = `${it.capa ? `<div class="det-capa" style="background-image:url('${esc(caminho(it.capa))}')"></div>` : ""}${cabec}
+      corpo = `${it.capa ? `<div class="det-capa${d.capa_quadrada ? " quad" : ""}" style="background-image:url('${esc(caminho(it.capa))}')"></div>` : ""}${cabec}
         <div class="player"><div class="linha"><button class="pp" id="pp" aria-label="Tocar">${ICONES.play}</button><div style="flex:1"><input type="range" id="barra" min="0" max="100" value="0" step="0.1" aria-label="Posição do áudio"><div class="tempo"><span id="t1">0:00</span><span id="t2">--:--</span></div></div></div>
         <div class="pulos"><button id="v15">↺ 15 s</button><button id="a15">15 s ↻</button></div><audio id="aud" preload="metadata" ${fonte === "cofre" ? "" : `src="${esc(caminho(fonte))}"`}></audio></div>${txt}`;
     } else {
@@ -347,7 +372,7 @@ function telaItem(id) {
     corpo = `${cabec}${txt}${it.url ? `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">${esc(d.botao || "Abrir")}</a>` : ""}`;
   }
 
-  moldura(sessionStorage.getItem("aba") || "jornada", `<div class="det">${corpo}</div>`, { voltar: "#/fase/" + faseDo(it), titulo: f ? f.nome : "Jornada" });
+  moldura(sessionStorage.getItem("aba") || "jornada", `<div class="det">${corpo}</div>`, ehTrilha(it) ? { voltar: "#/trilha", titulo: TRILHA } : { voltar: "#/fase/" + faseDo(it), titulo: f ? f.nome : "Jornada" });
 
   // ligações
   const bf = $("#b-feito");
@@ -455,9 +480,10 @@ async function telaLer(id) {
     box.innerHTML = `<iframe src="https://drive.google.com/file/d/${drive[1]}/preview" title="${esc(it.titulo)}" style="width:100%;height:calc(100dvh - 190px);border:0;border-radius:14px;background:#fff" allow="autoplay"></iframe>`;
     return;
   }
-  if (!it.arquivo) { if (it.url) box.innerHTML = `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">Abrir material</a>`; return; }
+  const pdfProprio = !it.arquivo && /\.pdf(\?|$)/i.test(it.url || "");
+  if (!it.arquivo && !pdfProprio) { if (it.url) box.innerHTML = `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">Abrir material</a>`; return; }
   try {
-    const { data, error } = await sb.storage.from("materiais").createSignedUrl(it.arquivo, 3600);
+    const { data, error } = pdfProprio ? { data: { signedUrl: new URL(caminho(it.url), location.href).href } } : await sb.storage.from("materiais").createSignedUrl(it.arquivo, 3600);
     if (error || !data) throw error || new Error("sem url");
     const pdfjs = await import(PDFJS); pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
     const doc = await pdfjs.getDocument({ url: data.signedUrl }).promise;
@@ -483,7 +509,7 @@ function rotear() {
   const [, rota, a, b] = (location.hash || "#/inicio").split("/");
   ({
     inicio: telaInicio, jornada: telaJornada, biblioteca: telaBiblioteca, perfil: telaPerfil, senha: telaSenha, instalar: telaInstalar,
-    fase: () => telaFase(a), item: () => telaItem(a), ler: () => telaLer(a),
+    fase: () => telaFase(a), trilha: telaTrilha, item: () => telaItem(a), ler: () => telaLer(a),
     diario: () => (a === "novo" ? telaNovoRegistro(b) : telaDiario()),
   }[rota] || telaInicio)();
 }
