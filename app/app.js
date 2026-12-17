@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "13";
+const VERSAO = "14";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -60,7 +60,7 @@ const diasFeitos = (it) => { let n = 0; S.prog.forEach((k) => { const [a, d] = k
 const contaParaProgresso = (it) => !["relato", "texto", "encontro", "imagem"].includes(it.tipo);
 const TRILHA = "Jornada dos Chakras";
 /* Página "Quem sou eu" — enquanto não aprovada, aparece só para o usuário teste */
-const SOBRE_LIBERADO = false;
+const SOBRE_LIBERADO = true;
 const SOBRE_FOTO = "img/thata.jpg";
 
 const mostraSobre = () => SOBRE_LIBERADO || S.perfil?.usuario === "teste";
