@@ -148,3 +148,5 @@
 @keyframes pr-brilho{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:.9;transform:scale(1)}}
 @keyframes pr-in{from{opacity:0}}@keyframes pr-sobe{from{opacity:0;transform:translateY(24px) scale(.96)}}
 @media (prefers-reduced-motion:reduce){.presente-fundo,.presente,.pr-luzes i{animation:none}.pr-luzes i{opacity:.6}}
+.pr-arco{position:relative;width:min(230px,62vw);aspect-ratio:4/5;margin:2px auto 12px;border-radius:999px 999px 22px 22px;overflow:hidden;border:1px solid rgba(198,166,107,.7);background:radial-gradient(90% 70% at 50% 38%,#F5F0E5 0%,#E7D5AB 45%,#A3AD89 100%);box-shadow:0 14px 34px rgba(0,0,0,.4),inset 0 0 40px rgba(198,166,107,.35)}
+.pr-arco img{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:94%;height:auto}

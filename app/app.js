@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "17";
+const VERSAO = "18";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -191,11 +191,11 @@ function mostrarPresente() {
   const el = document.createElement("div"); el.className = "presente-fundo";
   el.innerHTML = `<div class="presente" role="dialog" aria-modal="true" aria-labelledby="pr-t">
     <span class="pr-luzes" aria-hidden="true">${"<i></i>".repeat(9)}</span>
-    <img class="pr-capa" src="${esc(caminho("img/chakras/serie.jpg"))}" alt="Capa da Jornada dos Chakras">
+    <div class="pr-arco"><img src="${esc(caminho("img/thata-presente.webp"))}" alt="Thata sorrindo"></div>
     <p class="pr-ey">Um presente para você</p>
     <h2 id="pr-t">${esc((S.perfil.nome || "").split(" ")[0])}, preparei algo especial para você</h2>
     <p>Com todo o meu carinho, preparei a <b>Jornada dos Chakras</b> como um presente para você: videoaulas, práticas guiadas e materiais para cultivar presença, autocuidado e conexão consigo, no seu ritmo.</p>
-    <p class="pr-ass"><img src="${esc(caminho(SOBRE_FOTO))}" alt="">Com carinho, Thata</p>
+    <p class="pr-ass">Com carinho, Thata</p>
     <button class="pr-abrir" type="button">Abrir meu presente</button>
     <button class="pr-depois" type="button">Ver depois</button></div>`;
   document.body.appendChild(el);
