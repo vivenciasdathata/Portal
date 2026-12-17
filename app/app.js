@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "15";
+const VERSAO = "16";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -66,6 +66,7 @@ const SOBRE_FOTO = "img/thata.jpg";
 const mostraSobre = () => SOBRE_LIBERADO || S.perfil?.usuario === "teste";
 const ehTrilha = (it) => it.secao === TRILHA;
 const doPercurso = () => S.itens.filter((i) => !ehTrilha(i));
+const rotFeito = (it, on) => ehTrilha(it) ? (on ? "Explorado" : "Marcar como explorado") : (on ? "Concluído" : "Marcar como concluído");
 const faseDo = (it) => ehTrilha(it) ? 0 : it.fase || ({ "Investigação": 1, "Sentido Biológico": 2, "Harmonização": 3, "Integração e sustentação": 4, "Autonomia": 5 }[it.secao] || 2);
 
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); }
@@ -363,7 +364,7 @@ async function alternar(itemId, dia) {
 }
 
 function botaoConcluir(it) {
-  return `<button class="feito ${feito(it) ? "on" : ""}" id="b-feito" aria-pressed="${feito(it)}">${ICONES.check}${feito(it) ? "Concluído" : "Marcar como concluído"}</button>`;
+  return `<button class="feito ${feito(it) ? "on" : ""}" id="b-feito" aria-pressed="${feito(it)}">${ICONES.check}${rotFeito(it, feito(it))}</button>`;
 }
 
 function fmtT(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
@@ -425,7 +426,7 @@ function telaItem(id) {
 
   // ligações
   const bf = $("#b-feito");
-  if (bf) bf.onclick = async () => { if (await alternar(it.id, 0)) { const on = feito(it); bf.classList.toggle("on", on); bf.innerHTML = ICONES.check + (on ? "Concluído" : "Marcar como concluído"); if (on) toast("Etapa concluída ✨"); } };
+  if (bf) bf.onclick = async () => { if (await alternar(it.id, 0)) { const on = feito(it); bf.classList.toggle("on", on); bf.innerHTML = ICONES.check + rotFeito(it, on); if (on) toast(ehTrilha(it) ? "Conteúdo explorado ✨" : "Etapa concluída ✨"); } };
   $("#b-reg") && ($("#b-reg").onclick = () => (location.hash = "#/diario/novo/" + it.id));
   if ($("#b-dia")) $("#b-dia").onclick = async () => {
     const cal = S.itens.find((i) => i.tipo === "calendario" && faseDo(i) === faseDo(it)); const tot = +cal.dados?.dias || 21;
@@ -473,7 +474,7 @@ async function ligarPlayer(it) {
   $("#v15").onclick = () => (a.currentTime = Math.max(0, a.currentTime - 15));
   $("#a15").onclick = () => (a.currentTime = Math.min(a.duration || 0, a.currentTime + 15));
   a.onended = async () => {
-    if (!feito(it)) { await alternar(it.id, 0); const bf = $("#b-feito"); if (bf) { bf.classList.add("on"); bf.innerHTML = ICONES.check + "Concluído"; } }
+    if (!feito(it)) { await alternar(it.id, 0); const bf = $("#b-feito"); if (bf) { bf.classList.add("on"); bf.innerHTML = ICONES.check + rotFeito(it, true); } }
     if (it.tipo === "meditacao" && $("#b-dia")) $("#b-dia").click(); else abrirRegistroRapido(it);
   };
   if ("mediaSession" in navigator) {
