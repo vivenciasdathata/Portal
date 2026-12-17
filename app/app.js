@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "12";
+const VERSAO = "13";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -62,11 +62,7 @@ const TRILHA = "Jornada dos Chakras";
 /* Página "Quem sou eu" — enquanto não aprovada, aparece só para o usuário teste */
 const SOBRE_LIBERADO = false;
 const SOBRE_FOTO = "img/thata.jpg";
-const SOBRE_TEXTO = [
-  "Sou terapeuta integrativa e acredito que cuidar de si é um caminho de presença, consciência e muito acolhimento.",
-  "Minha trajetória começou na Educação Física, onde fui professora por 8 anos e aprendi a olhar o corpo como morada da nossa história. Com o tempo, esse olhar se ampliou e me levou ao estudo de práticas integrativas como reiki, radiestesia, aromaterapia, fitoterapia, cristaloterapia, ayurveda, PNL, EFT e metafísica. Também me aprofundei no estudo das emoções e no sentido biológico dos sintomas.",
-  "Hoje, nas Vivências da Thata, ofereço um acompanhamento individual que integra tudo isso, respeitando o ritmo e a história de cada pessoa.",
-];
+
 const mostraSobre = () => SOBRE_LIBERADO || S.perfil?.usuario === "teste";
 const ehTrilha = (it) => it.secao === TRILHA;
 const doPercurso = () => S.itens.filter((i) => !ehTrilha(i));
@@ -204,13 +200,12 @@ function telaTrilha() {
     <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p>`, { voltar: "#/inicio", titulo: TRILHA });
 }
 
-function telaSobre() {
-  moldura("inicio", `<div class="sobre"><img class="sobre-foto" src="${esc(caminho(SOBRE_FOTO))}" alt="Thata">
-    <p class="eyebrow" style="margin:0;text-align:center">Vivências da Thata · Terapeuta Integrativa</p><h1 class="tela-titulo" style="text-align:center">Olá, eu sou a Thata</h1>
-    ${SOBRE_TEXTO.map((t) => `<p class="txt">${esc(t)}</p>`).join("")}
-    <p class="txt">Se em algum momento você sentir vontade de ir mais fundo, estou por aqui. 💛</p>
-    <a class="btn" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Olá, Thata! Aqui é ${S.perfil.nome}. Quero conhecer o acompanhamento individual das Vivências. 💛`)}">${ICONES.zap} Quero conhecer o acompanhamento individual</a>
-    <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p></div>`, { voltar: "#/inicio", titulo: "Quem sou eu" });
+async function telaSobre() {
+  if (!mostraSobre()) { location.hash = "#/inicio"; return; }
+  moldura("inicio", `<div id="sobre-raiz"><div class="vazio">Carregando…</div></div>`, { voltar: "#/inicio", titulo: "Quem sou eu" });
+  $(".app-main").classList.add("sobre-main");
+  try { const m = await import("./sobre.js?v=13"); const r = $("#sobre-raiz"); if (r) m.montar(r, { nome: S.perfil?.nome || "", whatsapp: WHATSAPP, foto: caminho(SOBRE_FOTO) }); }
+  catch (e) { console.error(e); $("#sobre-raiz") && ($("#sobre-raiz").innerHTML = `<div class="vazio">Não foi possível carregar agora. Tente novamente.</div>`); }
 }
 
 function telaJornada() {
