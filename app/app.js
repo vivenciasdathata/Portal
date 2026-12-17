@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "23";
+const VERSAO = "24";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -67,7 +67,7 @@ const mostraSobre = () => SOBRE_LIBERADO || S.perfil?.usuario === "teste";
 /* Mensagem de acolhimento no Início — enquanto não aprovada, aparece só para o usuário teste */
 const ACOLHIDA_LIBERADA = true;
 /* Ajustes finais (privacidade, linguagem e identidade v2) — enquanto não aprovados: só usuário teste ou ?previa na tela de login */
-const AJUSTES_LIBERADOS = false;
+const AJUSTES_LIBERADOS = true;
 const PREVIA = /[?&]previa\b/.test(location.search);
 const ajustes = () => AJUSTES_LIBERADOS || PREVIA || S.perfil?.usuario === "teste";
 function aplicarIdentidade() {
