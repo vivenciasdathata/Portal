@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "14";
+const VERSAO = "15";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -183,21 +183,55 @@ function cartaoTrilha() {
   const its = S.itens.filter(ehTrilha); if (!its.length) return "";
   const n = its.filter(contaParaProgresso), ok = n.filter(feito).length;
   return `<div class="titulo-sec"><h3>Um presente para você</h3></div>
-    <button class="destaque" id="b-trilha"><div class="capa" style="background-image:url('${esc(caminho("img/chakras/serie-16x9.jpg"))}')"></div><p class="rot">${ok ? `${ok} de ${n.length} concluídos` : "Liberada para você"}</p><h2>${TRILHA}</h2><p>Videoaulas, meditações e guia para cuidar dos seus chakras no dia a dia.</p><span class="ir">${ok ? "Continuar" : "Começar"} ${I.seta}</span></button>`;
+    <button class="destaque" id="b-trilha"><div class="capa" style="background-image:url('${esc(caminho("img/chakras/serie-16x9.jpg"))}')"></div><p class="rot">${ok ? `Sua jornada · ${ok} de ${n.length} conteúdos explorados` : "Liberada para você"}</p><h2>${TRILHA}</h2><p>Videoaulas, práticas guiadas e materiais para cuidar dos seus chakras no dia a dia.</p><span class="ir">${ok ? "Continuar" : "Começar"} ${I.seta}</span></button>`;
 }
 
+const DIMENSOES = [
+  ["compreender", "Compreender", "Conhecimentos para dar sentido à prática"],
+  ["vivenciar", "Vivenciar", "Práticas guiadas para sentir no corpo"],
+  ["autonomia", "Cultivar autonomia", "A sua prática, no seu ritmo"],
+];
+const ACOLHIMENTO = [
+  "Criei esta jornada para compartilhar com você uma prática que faz parte da minha vida: o alinhamento dos chakras como um caminho de autocuidado, percepção e conexão consigo.",
+  "Mais do que aprender uma técnica, meu convite é para que você desenvolva consciência sobre suas sensações, emoções e necessidades, respeitando seu momento de vida.",
+  "Ao longo desta jornada, você encontrará conhecimentos, práticas guiadas e recursos de apoio para experimentar e incorporar ao seu cotidiano, no seu próprio ritmo.",
+  "Com o tempo, desejo que você desenvolva autonomia para conduzir sua própria prática.",
+];
 function telaTrilha() {
   const its = S.itens.filter(ehTrilha);
   const n = its.filter(contaParaProgresso), ok = n.filter(feito).length;
-  const grupo = (nome, lista) => lista.length ? `<div class="titulo-sec"><h3>${nome}</h3></div><div class="itens">${lista.map(linhaItem).join("")}</div>` : "";
-  const g = (k) => its.filter((i) => (i.dados?.grupo || "") === k);
-  moldura("inicio", `<div class="det-capa" style="background-image:url('${esc(caminho("img/chakras/serie-16x9.jpg"))}');border-radius:0 0 22px 22px"></div>
-    ${mostraSobre() ? `<a class="faixa-sobre" href="#/sobre"><img src="${esc(caminho(SOBRE_FOTO))}" alt=""><span>Conheça quem preparou esta jornada</span>${I.seta}</a>` : ""}
-    <p class="eyebrow" style="margin:0">Um presente para você · ${ok} de ${n.length} concluídos</p><h1 class="tela-titulo">${TRILHA}</h1>
-    <p class="tela-sub">Preparei este caminho com muito carinho para você conhecer os seus chakras e cultivar o seu equilíbrio. Sugiro começar pelas aulas e pelo guia, no seu ritmo. Depois, as meditações podem acompanhar o seu dia a dia. 💛</p>
-    ${grupo("O caminho", g("caminho"))}${grupo("Meditações", g("meditacoes"))}
-    ${grupo("Outros", its.filter((i) => !["caminho", "meditacoes"].includes(i.dados?.grupo)))}
-    <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p>`, { voltar: "#/inicio", titulo: TRILHA });
+  const linha = (it) => `<a class="tj-it" href="#/item/${it.id}"><img src="${esc(caminho(it.capa || "img/chakras/serie-16x9.jpg"))}" alt="" loading="lazy"><span class="tx"><b>${esc(it.titulo)}</b><small>${esc(it.subtitulo || rotuloTipo(it.tipo))}</small></span>${contaParaProgresso(it) ? `<span class="ok ${feito(it) ? "on" : ""}" aria-label="${feito(it) ? "Explorado" : "Ainda não explorado"}">${ICONES.check}</span>` : ""}</a>`;
+  const conhecidos = DIMENSOES.map((d) => d[0]);
+  const dims = [...DIMENSOES, ["", "Outros", ""]].map(([k, nome, desc]) => {
+    const l = its.filter((i) => k ? i.dados?.grupo === k : !conhecidos.includes(i.dados?.grupo));
+    return l.length ? `<div class="tj-dim"><h3>${esc(nome)}</h3>${desc ? `<p class="d">${esc(desc)}</p>` : ""}${l.map(linha).join("")}</div>` : "";
+  }).join("");
+  moldura("inicio", `<div class="trilha-v">
+    <img class="tj-hero" src="${esc(caminho("img/chakras/serie-16x9.jpg"))}" alt="">
+    <div class="tj-cab"><p class="ey">Sua jornada · ${ok} de ${n.length} conteúdos explorados</p><h1>${TRILHA}</h1>
+      ${ACOLHIMENTO.map((t) => `<p>${esc(t)}</p>`).join("")}
+      <p class="fim">Que essa conexão consigo se torne cada vez mais natural.<br>Com carinho, Thata</p></div>
+    ${mostraSobre() ? `<a class="tj-faixa" href="#/sobre"><img src="${esc(caminho(SOBRE_FOTO))}" alt=""><span>Conheça quem preparou esta jornada</span>${I.seta}</a>` : ""}
+    <div class="tj-dims" id="tj-dims"><svg class="tj-fio" aria-hidden="true"></svg>${dims}</div>
+    <div class="tj-lembra"><p>Os recursos são instrumentos de apoio. A consciência é o centro da prática.</p><small>Mais do que uma técnica, é uma prática de vida.</small></div>
+    <p class="tj-pil">Consciência · Percepção · Intenção · Autonomia</p></div>`, { voltar: "#/inicio", titulo: TRILHA });
+  $(".app-main").classList.add("sobre-main");
+  const box = $("#tj-dims"), sv = box.querySelector(".tj-fio"), NS = "http://www.w3.org/2000/svg";
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); sv.appendChild(e); return e; };
+  const desenha = () => {
+    if (!document.body.contains(box)) { ro.disconnect(); return; }
+    sv.innerHTML = ""; const H = box.offsetHeight; sv.setAttribute("viewBox", `0 0 46 ${H}`);
+    const ys = [...box.querySelectorAll(".tj-dim h3")].map((h) => h.parentElement.offsetTop + 18);
+    if (!ys.length) return;
+    let d = "M 22 0"; ys.forEach((y, i) => { const p = i ? ys[i - 1] : 0, m = (p + y) / 2, x = i % 2 ? 26 : 18; d += ` C ${i % 2 ? 18 : 26} ${m}, ${x} ${m}, ${x} ${y}`; });
+    d += ` C 22 ${ys[ys.length - 1] + 80}, 30 ${H - 30}, 34 ${H}`;
+    el("path", { d, fill: "none", stroke: "#C6A66B", "stroke-width": 1.6, opacity: .8 });
+    ys.forEach((y, i) => { const x = i % 2 ? 26 : 18;
+      el("circle", { cx: x, cy: y, r: 11, fill: "#C6A66B", opacity: .16 }); el("circle", { cx: x, cy: y, r: 4.5, fill: "#C6A66B" });
+      el("path", { d: `M ${x} ${y} q 8 14, 14 30`, fill: "none", stroke: "#A3AD89", "stroke-width": .9, opacity: .6 }); el("circle", { cx: x + 14, cy: y + 30, r: 1.8, fill: "#A3AD89" }); });
+    el("circle", { cx: 34, cy: H - 4, r: 2.4, fill: "#C6A66B", opacity: .8 });
+  };
+  const ro = new ResizeObserver(desenha); ro.observe(box);
 }
 
 async function telaSobre() {
