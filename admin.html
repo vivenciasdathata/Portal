@@ -77,7 +77,7 @@
 <script type="module">
 import { sb, $, esc, ICONES, dataBR, DOMINIO_CONSULENTE } from "./comum.js?v=8";
 import { SUPABASE_URL } from "./config.js?v=8";
-import { MODELOS, TIPOS, FASES, DIMENSOES, MODOS } from "./modelos.js?v=9";
+import { MODELOS, TIPOS, FASES, DIMENSOES, MODOS } from "./modelos.js?v=10";
 
 const PORTAL = new URL("./app/", location.href).href;
 const telas = ["carregando", "login", "painel"];
@@ -292,6 +292,7 @@ function editar(it) {
     <label data-p="audio meditacao">Perguntas para marcar depois da prática (uma por linha) <textarea id="e-check" rows="5" placeholder="Ex.: Usei meu gesto de reconexão">${esc((d.checklist || []).join("\n"))}</textarea></label>
     <label data-p="audio meditacao video imagem">Imagem (endereço; ex.: img/capa-meditacao.jpg) <input id="e-capa" value="${esc(it.capa || "")}"></label>
     <label data-p="encontro">Data e hora (Brasília) <input type="datetime-local" id="e-quando" value="${esc(quandoLocal)}"></label>
+    <label data-p="encontro" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="e-realizado" ${d.realizado ? "checked" : ""} style="width:auto"> Encontro realizado (confirmado por mim)</label>
     <label data-p="calendario">Número de dias <input type="number" id="e-dias" min="1" max="60" value="${esc(d.dias || 21)}"></label>
     <label data-p="calendario">Afirmação <textarea id="e-afirm">${esc(d.afirmacao || "")}</textarea></label>
     <label data-p="pdf audio meditacao video relato texto">Texto do botão (opcional) <input id="e-botao" value="${esc(d.botao || "")}"></label>
@@ -314,7 +315,7 @@ function editar(it) {
       const set = (k, v) => (v === "" || v == null ? delete nd[k] : (nd[k] = v));
       set("botao", $("#e-botao").value.trim());
       if (["audio", "meditacao"].includes(tipo)) { set("audio", $("#e-audio").value.trim()); const ck = $("#e-check").value.split("\n").map((x) => x.trim()).filter(Boolean); set("checklist", ck.length ? ck : ""); }
-      if (tipo === "encontro") set("quando", $("#e-quando").value ? new Date($("#e-quando").value + ":00-03:00").toISOString() : "");
+      if (tipo === "encontro") { set("quando", $("#e-quando").value ? new Date($("#e-quando").value + ":00-03:00").toISOString() : ""); set("realizado", $("#e-realizado").checked ? true : ""); }
       if (tipo === "calendario") { set("dias", +$("#e-dias").value || 21); set("afirmacao", $("#e-afirm").value.trim()); }
       const reg = { consulente_id: it.consulente_id, fase: +$("#e-fase").value, modo: $("#e-modo").value || null, dimensoes: [...dlg.querySelectorAll(".e-dim:checked")].map((x) => x.value), tipo, secao: $("#e-secao").value.trim(), subtitulo: $("#e-sub").value.trim() || null, titulo: $("#e-titulo").value.trim(), descricao: $("#e-desc").value.trim() || null, url: $("#e-url").value.trim() || null, capa: $("#e-capa").value.trim() || null, dados: nd };
       const arqA = $("#e-arq-audio").files[0];

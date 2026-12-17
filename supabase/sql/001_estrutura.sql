@@ -5,7 +5,7 @@ create table public.perfis (
   id uuid primary key references auth.users(id) on delete cascade,
   papel text not null default 'consulente' check (papel in ('admin','consulente')),
   nome text not null,                     -- primeiro nome, exibido na saudação
-  usuario text unique,                    -- login da consulente (ex.: marli)
+  usuario text unique,                    -- login da consulente (nome de usuário)
   ativo boolean not null default true,
   criado_em timestamptz not null default now()
 );

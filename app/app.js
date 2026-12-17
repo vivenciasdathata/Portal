@@ -1,13 +1,13 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "21";
+const VERSAO = "22";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
 const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
 const FASES = [
-  { n: 1, nome: "Investigação", desc: "Escuta da queixa, da história e do contexto." },
+  { n: 1, nome: "Investigação", desc: "Escuta da queixa, da história e do contexto.", desc2: "Escuta do que você traz, da sua história e do seu contexto." },
   { n: 2, nome: "Liberação e ressignificação", desc: "Acolhimento de experiências e reconhecimento de padrões." },
   { n: 3, nome: "Harmonização", desc: "Recursos complementares conforme a sua necessidade." },
   { n: 4, nome: "Integração e sustentação", desc: "Meditação, afirmações e práticas do dia a dia." },
@@ -66,6 +66,14 @@ const SOBRE_FOTO = "img/thata.jpg";
 const mostraSobre = () => SOBRE_LIBERADO || S.perfil?.usuario === "teste";
 /* Mensagem de acolhimento no Início — enquanto não aprovada, aparece só para o usuário teste */
 const ACOLHIDA_LIBERADA = true;
+/* Ajustes finais (privacidade, linguagem e identidade v2) — enquanto não aprovados: só usuário teste ou ?previa na tela de login */
+const AJUSTES_LIBERADOS = false;
+const PREVIA = /[?&]previa\b/.test(location.search);
+const ajustes = () => AJUSTES_LIBERADOS || PREVIA || S.perfil?.usuario === "teste";
+function aplicarIdentidade() {
+  const on = ajustes(); document.body.classList.toggle("idv2", on);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = on ? "#303923" : "#14291d";
+}
 const mostraAcolhida = () => ACOLHIDA_LIBERADA || S.perfil?.usuario === "teste";
 const ehTrilha = (it) => it.secao === TRILHA;
 const doPercurso = () => S.itens.filter((i) => !ehTrilha(i));
@@ -88,16 +96,17 @@ async function carregar() {
   try { const { data: pz } = await sb.from("presentes").select("*").eq("consulente_id", uid).order("criado_em"); S.presentes = pz || []; } catch { S.presentes = []; }
   if (!p) { await sb.auth.signOut(); return telaLogin("Seu acesso ainda não está ativo. Fale com a Thata."); }
   if (p.papel === "admin") { location.href = "../admin.html"; return; }
-  S.perfil = p; S.itens = itens || []; S.diario = di || [];
+  S.perfil = p; S.itens = itens || []; S.diario = di || []; aplicarIdentidade();
   S.prog = new Set((pr || []).map((x) => ch(x.item_id, x.dia)));
   if (!location.hash || location.hash === "#/login") location.hash = "#/inicio"; else rotear();
 }
 
 function telaLogin(msg) {
-  document.body.classList.remove("app");
-  $("#raiz").innerHTML = `<div class="wrap"><header class="hero">${FLOR}<div class="logo-arch"><div class="inner"><img src="../img/logo.jpg" alt="Vivências da Thata, Terapeuta Integrativa" width="620" height="620"></div></div>
+  document.body.classList.remove("app"); aplicarIdentidade();
+  const nv = AJUSTES_LIBERADOS || PREVIA;
+  $("#raiz").innerHTML = `<div class="wrap"><header class="hero">${FLOR}<div class="logo-arch"><div class="inner"><img src="../img/${nv ? "logo-oficial.png" : "logo.jpg"}" alt="Vivências da Thata, Terapeuta Integrativa" width="620" height="620"></div></div>
     <h1 style="margin-top:28px">Seu <em>Espaço de Vivências</em></h1><p class="lead">Entre com o usuário e a senha que você recebeu pelo WhatsApp.</p></header>
-    <div class="bloco" style="margin-top:26px"><form class="form" id="f-login"><label>Usuário <input id="l-u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="ex.: marli"></label>
+    <div class="bloco" style="margin-top:26px"><form class="form" id="f-login"><label>Usuário <input id="l-u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="${nv ? "Seu nome de usuário" : "ex.: marli"}"></label>
     <label>Senha <span class="senha-box"><input id="l-s" type="password" autocomplete="current-password" required><button type="button" id="l-ver">Mostrar</button></span></label>
     <p class="msg erro" id="l-e" ${msg ? "" : "hidden"}>${esc(msg || "")}</p><button class="btn" type="submit" id="l-b">Entrar</button></form>
     <p style="margin:16px 0 0;font-size:.88rem">Esqueceu a senha? <a target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Olá, Thata! Preciso de ajuda para entrar no meu Espaço de Vivências.")}">Fale com a Thata</a></p></div></div>`;
@@ -163,7 +172,7 @@ function telaInicio() {
   const enc = S.itens.find((i) => i.tipo === "encontro" && i.dados?.quando && new Date(i.dados.quando) > new Date());
   const ultimos = S.diario.slice(0, 1);
   moldura("inicio", `
-    <section class="boas"><div class="anel" role="img" aria-label="${pct}% da sua jornada concluída"><svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="38" fill="none" stroke="rgba(248,237,223,.12)" stroke-width="7"/><circle cx="44" cy="44" r="38" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/><defs><linearGradient id="g"><stop offset="0" stop-color="#4d6b45"/><stop offset="1" stop-color="#e6cc85"/></linearGradient></defs></svg><span class="pct">${pct}%</span></div>
+    <section class="boas"><div class="anel" role="img" aria-label="${pct}% da sua jornada concluída"><svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="38" fill="none" stroke="rgba(248,237,223,.12)" stroke-width="7"/><circle cx="44" cy="44" r="38" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/><defs><linearGradient id="g"><stop offset="0" stop-color="${ajustes() ? "#626E46" : "#4d6b45"}"/><stop offset="1" stop-color="${ajustes() ? "#E7D5AB" : "#e6cc85"}"/></linearGradient></defs></svg><span class="pct">${pct}%</span></div>
       <div><p style="margin:0">${sauda},</p><h1><em>${esc(S.perfil.nome)}</em></h1><p>${atual ? `Fase ${atual.n} · ${esc(atual.nome)}` : "Sua jornada está sendo preparada"}</p></div></section>
     ${mostraAcolhida() ? cartaoAcolhida() : ""}
     ${prox ? `<button class="destaque" id="b-prox">${prox.it.capa && prox.it.tipo !== "imagem" ? `<div class="capa" style="background-image:url('${esc(caminho(prox.it.capa))}')"></div>` : ""}<p class="rot">${esc(prox.extra || "Sua etapa de agora")}</p><h2>${esc(prox.it.titulo)}</h2>${prox.it.subtitulo ? `<p>${esc(prox.it.subtitulo)}</p>` : ""}<span class="ir">Continuar ${I.seta}</span></button>`
@@ -361,8 +370,8 @@ function telaJornada() {
 function telaFase(n) {
   const f = FASES.find((x) => x.n === +n); if (!f) return (location.hash = "#/jornada");
   const its = S.itens.filter((i) => faseDo(i) === f.n);
-  moldura("jornada", `<p class="eyebrow" style="margin:4px 0 0">Fase ${f.n}</p><h1 class="tela-titulo">${esc(f.nome)}</h1><p class="tela-sub">${esc(f.desc)}</p>
-    ${its.length ? `<div class="itens">${its.map(linhaItem).join("")}</div>` : '<div class="vazio">Os conteúdos desta fase serão liberados em breve.</div>'}`, { voltar: "#/jornada", titulo: "Jornada" });
+  moldura("jornada", `<p class="eyebrow" style="margin:4px 0 0">Fase ${f.n}</p><h1 class="tela-titulo">${esc(f.nome)}</h1><p class="tela-sub">${esc(ajustes() && f.desc2 ? f.desc2 : f.desc)}</p>
+    ${its.length ? `<div class="itens">${its.map(linhaItem).join("")}</div>` : `<div class="vazio">${ajustes() && estadoFases().find((x) => x.n === f.n)?.estado === "feita" ? "Esta fase foi vivida nos nossos atendimentos." : "Os conteúdos desta fase serão liberados em breve."}</div>`}`, { voltar: "#/jornada", titulo: "Jornada" });
 }
 
 function telaBiblioteca() {
@@ -398,15 +407,15 @@ function telaDiario() {
 
 function telaNovoRegistro(itemId) {
   const it = itemId ? S.itens.find((i) => i.id === itemId) : null;
-  let pilar = "percepcao", compartilha = true;
+  let pilar = "percepcao", compartilha = !ajustes(); // novo registro começa "Só para mim" (escolha consciente de compartilhar)
   moldura("diario", `<h1 class="tela-titulo">Novo registro</h1><p class="tela-sub">${it ? `Sobre: <b>${esc(it.titulo)}</b>` : "Escolha um olhar para guiar a escrita:"}</p>
     <div class="pilares">${Object.entries(PILARES).map(([k, p]) => `<button class="pilar ${k === pilar ? "on" : ""}" data-p="${k}"><b>${p.nome}</b><small>${p.pergunta}</small></button>`).join("")}</div>
     <form class="form" id="f-reg"><label><span id="pergunta">${PILARES[pilar].pergunta}</span><textarea id="r-txt" rows="7" required maxlength="10000" placeholder="Escreva livremente…"></textarea></label>
-      <div class="switch-l"><span>Compartilhar com a Thata</span><button type="button" class="sw on" id="r-sw" role="switch" aria-checked="true" aria-label="Compartilhar com a Thata"></button></div>
+      <div class="switch-l"><span>Compartilhar com a Thata</span><button type="button" class="sw${compartilha ? " on" : ""}" id="r-sw" role="switch" aria-checked="${compartilha}" aria-label="Compartilhar com a Thata"></button></div>${ajustes() ? `<p class="sw-estado" id="r-sw-tx" style="margin:-4px 0 12px;font-size:.82rem;color:var(--cream-300)">${compartilha ? "Este registro será compartilhado com a Thata." : "Só para mim 🔒 · Ative acima se quiser compartilhar com a Thata."}</p>` : ""}
       <p style="font-size:.8rem;color:var(--cream-300);margin:0">Se preferir gravar um áudio, envie direto para a Thata pelo WhatsApp.</p>
       <button class="btn" type="submit" id="r-ok">Salvar registro</button></form>`, { voltar: "#/diario", titulo: "Diário" });
   document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { pilar = b.dataset.p; document.querySelectorAll("[data-p]").forEach((x) => x.classList.toggle("on", x === b)); $("#pergunta").textContent = PILARES[pilar].pergunta; }));
-  $("#r-sw").onclick = () => { compartilha = !compartilha; $("#r-sw").classList.toggle("on", compartilha); $("#r-sw").setAttribute("aria-checked", compartilha); };
+  $("#r-sw").onclick = () => { compartilha = !compartilha; $("#r-sw").classList.toggle("on", compartilha); $("#r-sw").setAttribute("aria-checked", compartilha); const tx = $("#r-sw-tx"); if (tx) tx.textContent = compartilha ? "Este registro será compartilhado com a Thata." : "Só para mim 🔒 · Ative acima se quiser compartilhar com a Thata."; };
   $("#f-reg").onsubmit = async (e) => {
     e.preventDefault(); const t = $("#r-txt").value.trim(); if (!t) return;
     const b = $("#r-ok"); b.disabled = true; b.textContent = "Salvando…";
@@ -513,10 +522,12 @@ function telaItem(id) {
       ${d.afirmacao ? `<p class="afirmacao" style="text-align:center">“${esc(d.afirmacao)}”</p>` : ""}`;
   } else if (it.tipo === "encontro") {
     const q = d.quando ? new Date(d.quando) : null; const fim = q ? new Date(q.getTime() + 3600e3) : null;
+    const passou = ajustes() && q && fim < new Date(); // encontro anterior: sem botão de agenda
+    const cabecE = passou ? cabec.replace(/^(<p class="eyebrow"[^>]*>)[^<]*(<\/p>)|^/, (m, a1, a2) => `${a1 || '<p class="eyebrow" style="margin:0">'}${d.realizado ? "Encontro realizado" : "Encontro anterior"}${a2 || "</p>"}`) : cabec;
     const fmt = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     const dia = q ? dataBR(d.quando, { weekday: "long", day: "2-digit", month: "2-digit" }) : "";
-    corpo = `${cabec}${q ? `<div style="text-align:center"><div class="quando"><span class="d">${esc(dia.charAt(0).toUpperCase() + dia.slice(1))}</span><span class="h">às ${esc(dataBR(d.quando, { hour: "2-digit", minute: "2-digit" }).replace(":00", "h").replace(":", "h"))} · horário de Brasília</span><span class="m">${esc(d.modalidade || "Videochamada")}</span></div></div>` : ""}${txt}${d.aviso ? `<p class="afirmacao" style="text-align:center;font-size:1.2rem">${esc(d.aviso)}</p>` : ""}
-      ${q ? `<a class="btn sec" style="margin-top:16px" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(it.titulo + " — Vivências da Thata")}&dates=${fmt(q)}/${fmt(fim)}">${ICONES.agenda}Adicionar à minha agenda</a>` : ""}`;
+    corpo = `${cabecE}${q ? `<div style="text-align:center"><div class="quando"><span class="d">${esc(dia.charAt(0).toUpperCase() + dia.slice(1))}</span><span class="h">às ${esc(dataBR(d.quando, { hour: "2-digit", minute: "2-digit" }).replace(":00", "h").replace(":", "h"))} · horário de Brasília</span><span class="m">${esc(d.modalidade || "Videochamada")}</span></div></div>` : ""}${txt}${d.aviso ? `<p class="afirmacao" style="text-align:center;font-size:1.2rem">${esc(d.aviso)}</p>` : ""}
+      ${q && !passou ? `<a class="btn sec" style="margin-top:16px" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(it.titulo + " — Vivências da Thata")}&dates=${fmt(q)}/${fmt(fim)}">${ICONES.agenda}Adicionar à minha agenda</a>` : ""}`;
   } else if (it.tipo === "relato") {
     const msg = d.mensagem || `Olá, Thata! Aqui é ${S.perfil.nome}. Concluí as vivências e quero compartilhar meu relato.`;
     corpo = `${cabec}${txt}<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}">${ICONES.zap}${esc(d.botao || "Enviar meu relato pelo WhatsApp")}</a><button class="btn sec" id="b-reg" style="margin-top:12px">${I.pena} Escrever no meu diário</button>`;
@@ -668,4 +679,5 @@ function rotear() {
 }
 window.addEventListener("hashchange", rotear);
 sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") { S.perfil = null; telaLogin(); } });
+aplicarIdentidade();
 carregar();
