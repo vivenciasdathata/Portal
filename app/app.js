@@ -186,7 +186,7 @@ function cartaoTrilha() {
     <button class="destaque" id="b-trilha"><div class="capa" style="background-image:url('${esc(caminho("img/chakras/serie-16x9.jpg"))}')"></div><p class="rot">${ok ? `Sua jornada · ${ok} de ${n.length} conteúdos explorados` : "Liberada para você"}</p><h2>${TRILHA}</h2><p>Videoaulas, práticas guiadas e materiais para cuidar dos seus chakras no dia a dia.</p><span class="ir">${ok ? "Continuar" : "Começar"} ${I.seta}</span></button>`;
 }
 
-const DIMENSOES = [
+const DIMS_TRILHA = [
   ["compreender", "Compreender", "Conhecimentos para dar sentido à prática"],
   ["vivenciar", "Vivenciar", "Práticas guiadas para sentir no corpo"],
   ["autonomia", "Cultivar autonomia", "A sua prática, no seu ritmo"],
@@ -201,8 +201,8 @@ function telaTrilha() {
   const its = S.itens.filter(ehTrilha);
   const n = its.filter(contaParaProgresso), ok = n.filter(feito).length;
   const linha = (it) => `<a class="tj-it" href="#/item/${it.id}"><img src="${esc(caminho(it.capa || "img/chakras/serie-16x9.jpg"))}" alt="" loading="lazy"><span class="tx"><b>${esc(it.titulo)}</b><small>${esc(it.subtitulo || rotuloTipo(it.tipo))}</small></span>${contaParaProgresso(it) ? `<span class="ok ${feito(it) ? "on" : ""}" aria-label="${feito(it) ? "Explorado" : "Ainda não explorado"}">${ICONES.check}</span>` : ""}</a>`;
-  const conhecidos = DIMENSOES.map((d) => d[0]);
-  const dims = [...DIMENSOES, ["", "Outros", ""]].map(([k, nome, desc]) => {
+  const conhecidos = DIMS_TRILHA.map((d) => d[0]);
+  const dims = [...DIMS_TRILHA, ["", "Outros", ""]].map(([k, nome, desc]) => {
     const l = its.filter((i) => k ? i.dados?.grupo === k : !conhecidos.includes(i.dados?.grupo));
     return l.length ? `<div class="tj-dim"><h3>${esc(nome)}</h3>${desc ? `<p class="d">${esc(desc)}</p>` : ""}${l.map(linha).join("")}</div>` : "";
   }).join("");
