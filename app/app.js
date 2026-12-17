@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "11";
+const VERSAO = "12";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -61,7 +61,7 @@ const contaParaProgresso = (it) => !["relato", "texto", "encontro", "imagem"].in
 const TRILHA = "Jornada dos Chakras";
 /* Página "Quem sou eu" — enquanto não aprovada, aparece só para o usuário teste */
 const SOBRE_LIBERADO = false;
-const SOBRE_FOTO = "img/logo.jpg";
+const SOBRE_FOTO = "img/thata.jpg";
 const SOBRE_TEXTO = [
   "Sou terapeuta integrativa e acredito que cuidar de si é um caminho de presença, consciência e muito acolhimento.",
   "Minha trajetória começou na Educação Física, onde fui professora por 8 anos e aprendi a olhar o corpo como morada da nossa história. Com o tempo, esse olhar se ampliou e me levou ao estudo de práticas integrativas como reiki, radiestesia, aromaterapia, fitoterapia, cristaloterapia, ayurveda, PNL, EFT e metafísica. Também me aprofundei no estudo das emoções e no sentido biológico dos sintomas.",
