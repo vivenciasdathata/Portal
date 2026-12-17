@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "16";
+const VERSAO = "17";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -177,7 +177,33 @@ function telaInicio() {
     <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p>`);
   $("#b-prox") && ($("#b-prox").onclick = () => (location.hash = "#/item/" + prox.it.id));
   $("#b-trilha") && ($("#b-trilha").onclick = () => (location.hash = "#/trilha"));
+  mostrarPresente();
   document.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.ir)));
+}
+
+/* Pop-up de presente — aparece uma vez por pessoa ao entrar; enquanto não aprovado, só no teste */
+const PRESENTE_LIBERADO = false;
+function mostrarPresente() {
+  if (!S.itens.some(ehTrilha) || !(PRESENTE_LIBERADO || S.perfil?.usuario === "teste")) return;
+  const chave = "presente-chakras-" + S.perfil.id, teste = S.perfil.usuario === "teste";
+  try { if (!teste && localStorage.getItem(chave)) return; } catch {}
+  if (document.querySelector(".presente-fundo")) return;
+  const el = document.createElement("div"); el.className = "presente-fundo";
+  el.innerHTML = `<div class="presente" role="dialog" aria-modal="true" aria-labelledby="pr-t">
+    <span class="pr-luzes" aria-hidden="true">${"<i></i>".repeat(9)}</span>
+    <img class="pr-capa" src="${esc(caminho("img/chakras/serie.jpg"))}" alt="Capa da Jornada dos Chakras">
+    <p class="pr-ey">Um presente para você</p>
+    <h2 id="pr-t">${esc((S.perfil.nome || "").split(" ")[0])}, preparei algo especial para você</h2>
+    <p>Com todo o meu carinho, preparei a <b>Jornada dos Chakras</b> como um presente para você: videoaulas, práticas guiadas e materiais para cultivar presença, autocuidado e conexão consigo, no seu ritmo.</p>
+    <p class="pr-ass"><img src="${esc(caminho(SOBRE_FOTO))}" alt="">Com carinho, Thata</p>
+    <button class="pr-abrir" type="button">Abrir meu presente</button>
+    <button class="pr-depois" type="button">Ver depois</button></div>`;
+  document.body.appendChild(el);
+  const fechar = (ir) => { try { localStorage.setItem(chave, "1"); } catch {} el.classList.add("sai"); setTimeout(() => el.remove(), 300); if (ir) location.hash = "#/trilha"; };
+  el.querySelector(".pr-abrir").onclick = () => fechar(true);
+  el.querySelector(".pr-depois").onclick = () => fechar(false);
+  el.onclick = (e) => { if (e.target === el) fechar(false); };
+  setTimeout(() => el.querySelector(".pr-abrir").focus(), 50);
 }
 
 function cartaoTrilha() {

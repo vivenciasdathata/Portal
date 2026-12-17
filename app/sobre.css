@@ -127,3 +127,24 @@
 .tj-lembra p{margin:0;font-family:"Cormorant Garamond",serif;font-size:21px;line-height:1.3;color:var(--marfim)}
 .tj-lembra small{display:block;margin-top:6px;font-style:italic;color:var(--champ);font-size:14px}
 .tj-pil{text-align:center;color:var(--salvia);font-size:13px;margin:0;padding:0 0 26px}
+/* Pop-up de presente */
+.presente-fundo{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(20,26,14,.72);backdrop-filter:blur(3px);animation:pr-in .35s ease}
+.presente-fundo.sai{opacity:0;transition:opacity .3s}
+.presente{position:relative;width:min(380px,100%);max-height:92vh;overflow:auto;text-align:center;padding:22px 22px 16px;border-radius:26px;background:radial-gradient(120% 80% at 50% 0%,#46512f 0%,#303923 70%);border:1px solid rgba(198,166,107,.55);color:#F5F0E5;box-shadow:0 30px 80px rgba(0,0,0,.5);font-family:"Jost",system-ui,sans-serif;animation:pr-sobe .5s cubic-bezier(.2,.9,.3,1.2)}
+.pr-capa{width:min(230px,62vw);aspect-ratio:1;object-fit:cover;border-radius:18px;display:block;margin:4px auto 14px;box-shadow:0 14px 34px rgba(0,0,0,.4);border:1px solid #C6A66B}
+.pr-ey{margin:0;color:#E7D5AB;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.presente h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:28px;line-height:1.1;margin:6px 0 10px;color:#F5F0E5}
+.presente p{margin:0 0 10px;font-size:15.5px;line-height:1.55;color:#EFE7D6}
+.presente b{color:#E7D5AB;font-weight:500}
+.pr-ass{display:flex;align-items:center;justify-content:center;gap:10px;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:20px!important;color:#E7D5AB!important}
+.pr-ass img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #C6A66B}
+.pr-abrir{display:block;width:100%;min-height:50px;margin-top:6px;border:0;border-radius:999px;background:linear-gradient(135deg,#E7D5AB,#C6A66B);color:#303923;font:600 16px "Jost",sans-serif;cursor:pointer}
+.pr-depois{display:block;width:100%;min-height:44px;margin-top:4px;border:0;background:none;color:#A3AD89;font:15px "Jost",sans-serif;cursor:pointer}
+.pr-luzes{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:26px}
+.pr-luzes i{position:absolute;width:5px;height:5px;border-radius:50%;background:#E7D5AB;box-shadow:0 0 10px 3px rgba(231,213,171,.7);opacity:0;animation:pr-brilho 3.2s ease-in-out infinite}
+.pr-luzes i:nth-child(1){left:12%;top:10%}.pr-luzes i:nth-child(2){left:86%;top:14%;animation-delay:.5s}.pr-luzes i:nth-child(3){left:8%;top:44%;animation-delay:1.1s}
+.pr-luzes i:nth-child(4){left:92%;top:40%;animation-delay:1.6s}.pr-luzes i:nth-child(5){left:20%;top:70%;animation-delay:.8s}.pr-luzes i:nth-child(6){left:80%;top:66%;animation-delay:2s}
+.pr-luzes i:nth-child(7){left:50%;top:4%;animation-delay:1.4s}.pr-luzes i:nth-child(8){left:6%;top:88%;animation-delay:2.4s}.pr-luzes i:nth-child(9){left:94%;top:86%;animation-delay:.2s}
+@keyframes pr-brilho{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:.9;transform:scale(1)}}
+@keyframes pr-in{from{opacity:0}}@keyframes pr-sobe{from{opacity:0;transform:translateY(24px) scale(.96)}}
+@media (prefers-reduced-motion:reduce){.presente-fundo,.presente,.pr-luzes i{animation:none}.pr-luzes i{opacity:.6}}
