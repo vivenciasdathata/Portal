@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "22";
+const VERSAO = "23";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -480,6 +480,25 @@ function botaoConcluir(it) {
 
 function fmtT(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 
+/* Sequência de conteúdos para "Anterior / Próximo" na própria página (mesma ordem das listas) */
+function sequenciaDe(it) {
+  if (ehTrilha(it)) {
+    const its = S.itens.filter(ehTrilha), conhecidos = DIMS_TRILHA.map((d) => d[0]);
+    return [...DIMS_TRILHA.map((d) => its.filter((i) => i.dados?.grupo === d[0])).flat(), ...its.filter((i) => !conhecidos.includes(i.dados?.grupo))];
+  }
+  return doPercurso().filter((i) => faseDo(i) === faseDo(it));
+}
+function navSequencia(it) {
+  const seq = sequenciaDe(it), k = seq.findIndex((i) => i.id === it.id);
+  if (k < 0 || seq.length < 2) return "";
+  const ant = seq[k - 1], prox = seq[k + 1];
+  const fim = ehTrilha(it) ? ["#/trilha", "Voltar para a " + TRILHA] : ["#/fase/" + faseDo(it), "Voltar para a fase"];
+  return `<nav class="seq" aria-label="Navegar entre os conteúdos">
+    ${prox ? `<a class="seq-prox" href="#/item/${prox.id}"><span class="seq-ey">Próximo conteúdo · ${k + 2} de ${seq.length}</span><b>${esc(prox.titulo)}</b>${I.seta}</a>`
+      : `<a class="seq-prox fim" href="${fim[0]}"><span class="seq-ey">Você chegou ao último conteúdo ✨</span><b>${esc(fim[1])}</b>${I.seta}</a>`}
+    ${ant ? `<a class="seq-ant" href="#/item/${ant.id}">${I.voltar || "‹"}<span>Anterior: ${esc(ant.titulo)}</span></a>` : ""}
+  </nav>`;
+}
 function telaItem(id) {
   const it = S.itens.find((i) => i.id === id); if (!it) return (location.hash = "#/inicio");
   const d = it.dados || {}, f = FASES.find((x) => x.n === faseDo(it));
@@ -535,7 +554,7 @@ function telaItem(id) {
     corpo = `${cabec}${txt}${it.url ? `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">${esc(d.botao || "Abrir")}</a>` : ""}`;
   }
 
-  moldura(sessionStorage.getItem("aba") || "jornada", `<div class="det">${corpo}</div>`, ehTrilha(it) ? { voltar: "#/trilha", titulo: TRILHA } : { voltar: "#/fase/" + faseDo(it), titulo: f ? f.nome : "Jornada" });
+  moldura(sessionStorage.getItem("aba") || "jornada", `<div class="det">${corpo}${ajustes() ? navSequencia(it) : ""}</div>`, ehTrilha(it) ? { voltar: "#/trilha", titulo: TRILHA } : { voltar: "#/fase/" + faseDo(it), titulo: f ? f.nome : "Jornada" });
 
   // ligações
   const bf = $("#b-feito");
