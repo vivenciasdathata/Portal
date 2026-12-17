@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "20";
+const VERSAO = "21";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -65,7 +65,7 @@ const SOBRE_FOTO = "img/thata.jpg";
 
 const mostraSobre = () => SOBRE_LIBERADO || S.perfil?.usuario === "teste";
 /* Mensagem de acolhimento no Início — enquanto não aprovada, aparece só para o usuário teste */
-const ACOLHIDA_LIBERADA = false;
+const ACOLHIDA_LIBERADA = true;
 const mostraAcolhida = () => ACOLHIDA_LIBERADA || S.perfil?.usuario === "teste";
 const ehTrilha = (it) => it.secao === TRILHA;
 const doPercurso = () => S.itens.filter((i) => !ehTrilha(i));
@@ -190,12 +190,16 @@ function telaInicio() {
 /* ---------------- Mensagem de acolhimento (Início) ----------------
    Fixa na página (não é pop-up). Aberta na primeira visita; depois aparece recolhida, com opção de expandir. */
 const ACOLHIDA_CHAVE = "vt-acolhida-vista";
-let acolhidaEstado = null; // decidido uma vez por abertura do app; preserva o abrir/recolher entre telas
+/* Controle individual por consulente (chave com o usuário): no mesmo aparelho, cada pessoa tem a sua 1ª visita.
+   O estado aberto/recolhido é decidido uma vez por abertura do app, também por usuário. */
+const acolhidaEstado = {};
+const acolhidaUsuario = () => S.perfil?.usuario || S.perfil?.id || "";
 function acolhidaAberta() {
-  if (acolhidaEstado === null) {
-    try { acolhidaEstado = !localStorage.getItem(ACOLHIDA_CHAVE + ":" + (S.perfil?.usuario || "")); } catch (e) { acolhidaEstado = true; }
+  const u = acolhidaUsuario();
+  if (!(u in acolhidaEstado)) {
+    try { acolhidaEstado[u] = !localStorage.getItem(ACOLHIDA_CHAVE + ":" + u); } catch (e) { acolhidaEstado[u] = true; }
   }
-  return acolhidaEstado;
+  return acolhidaEstado[u];
 }
 function cartaoAcolhida() {
   const nome = primeiroNome();
@@ -217,9 +221,9 @@ function cartaoAcolhida() {
 function ligarAcolhida() {
   const b = $("#ac-btn"); if (!b) return;
   acolhidaAberta();
-  try { localStorage.setItem(ACOLHIDA_CHAVE + ":" + (S.perfil?.usuario || ""), "1"); } catch (e) {}
+  try { localStorage.setItem(ACOLHIDA_CHAVE + ":" + acolhidaUsuario(), "1"); } catch (e) {}
   b.onclick = () => {
-    const sec = b.closest(".acolhida"); const on = !sec.classList.contains("aberta"); acolhidaEstado = on;
+    const sec = b.closest(".acolhida"); const on = !sec.classList.contains("aberta"); acolhidaEstado[acolhidaUsuario()] = on;
     sec.classList.toggle("aberta", on); b.setAttribute("aria-expanded", on);
     b.firstChild.textContent = on ? "Recolher mensagem" : "Ler mensagem completa";
   };
