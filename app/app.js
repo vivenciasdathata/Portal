@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "9";
+const VERSAO = "10";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -187,9 +187,9 @@ function telaTrilha() {
   const g = (k) => its.filter((i) => (i.dados?.grupo || "") === k);
   moldura("inicio", `<div class="det-capa" style="background-image:url('${esc(caminho("img/chakras/serie-16x9.jpg"))}');border-radius:0 0 22px 22px"></div>
     <p class="eyebrow" style="margin:0">Um presente para você · ${ok} de ${n.length} concluídos</p><h1 class="tela-titulo">${TRILHA}</h1>
-    <p class="tela-sub">Preparei este caminho com muito carinho para você conhecer os seus chakras e cultivar o seu equilíbrio. Sugiro seguir a ordem abaixo, no seu ritmo. Depois, a meditação curta pode acompanhar o seu dia a dia. 💛</p>
-    ${grupo("O caminho", g("caminho"))}${grupo("Para praticar sempre", g("pratica"))}${grupo("Só a música", g("trilha"))}
-    ${grupo("Outros", its.filter((i) => !["caminho", "pratica", "trilha"].includes(i.dados?.grupo)))}
+    <p class="tela-sub">Preparei este caminho com muito carinho para você conhecer os seus chakras e cultivar o seu equilíbrio. Sugiro começar pelas aulas e pelo guia, no seu ritmo. Depois, as meditações podem acompanhar o seu dia a dia. 💛</p>
+    ${grupo("O caminho", g("caminho"))}${grupo("Meditações", g("meditacoes"))}
+    ${grupo("Outros", its.filter((i) => !["caminho", "meditacoes"].includes(i.dados?.grupo)))}
     <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p>`, { voltar: "#/inicio", titulo: TRILHA });
 }
 
