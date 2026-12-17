@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "10";
+const VERSAO = "11";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -59,6 +59,15 @@ const feito = (it) => it.tipo === "calendario" ? diasFeitos(it) >= (+it.dados?.d
 const diasFeitos = (it) => { let n = 0; S.prog.forEach((k) => { const [a, d] = k.split(":"); if (a === it.id && +d > 0) n++; }); return n; };
 const contaParaProgresso = (it) => !["relato", "texto", "encontro", "imagem"].includes(it.tipo);
 const TRILHA = "Jornada dos Chakras";
+/* Página "Quem sou eu" — enquanto não aprovada, aparece só para o usuário teste */
+const SOBRE_LIBERADO = false;
+const SOBRE_FOTO = "img/logo.jpg";
+const SOBRE_TEXTO = [
+  "Sou terapeuta integrativa e acredito que cuidar de si é um caminho de presença, consciência e muito acolhimento.",
+  "Minha trajetória começou na Educação Física, onde fui professora por 8 anos e aprendi a olhar o corpo como morada da nossa história. Com o tempo, esse olhar se ampliou e me levou ao estudo de práticas integrativas como reiki, radiestesia, aromaterapia, fitoterapia, cristaloterapia, ayurveda, PNL, EFT e metafísica. Também me aprofundei no estudo das emoções e no sentido biológico dos sintomas.",
+  "Hoje, nas Vivências da Thata, ofereço um acompanhamento individual que integra tudo isso, respeitando o ritmo e a história de cada pessoa.",
+];
+const mostraSobre = () => SOBRE_LIBERADO || S.perfil?.usuario === "teste";
 const ehTrilha = (it) => it.secao === TRILHA;
 const doPercurso = () => S.itens.filter((i) => !ehTrilha(i));
 const faseDo = (it) => ehTrilha(it) ? 0 : it.fase || ({ "Investigação": 1, "Sentido Biológico": 2, "Harmonização": 3, "Integração e sustentação": 4, "Autonomia": 5 }[it.secao] || 2);
@@ -163,6 +172,7 @@ function telaInicio() {
     <div class="atalhos">
       <button class="atalho" data-ir="#/jornada">${I.espiral}<b>Minha jornada</b><small>${fs.filter((f) => f.estado === "feita").length} de 5 fases concluídas</small></button>
       <button class="atalho" data-ir="#/diario/novo">${I.pena}<b>Registrar</b><small>Anote suas percepções de hoje</small></button>
+      ${mostraSobre() ? `<button class="atalho" data-ir="#/sobre"><img src="${esc(caminho(SOBRE_FOTO))}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover"><b>Conheça a Thata</b><small>Quem preparou o seu espaço</small></button>` : ""}
       <button class="atalho" data-ir="#/biblioteca">${I.livros}<b>Biblioteca</b><small>${S.itens.filter((i) => i.modo).length} materiais</small></button>
       <a class="atalho" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Olá, Thata! Aqui é ${S.perfil.nome}.`)}" style="text-decoration:none">${ICONES.zap}<b>Falar com a Thata</b><small>Pelo WhatsApp</small></a>
     </div>
@@ -186,11 +196,21 @@ function telaTrilha() {
   const grupo = (nome, lista) => lista.length ? `<div class="titulo-sec"><h3>${nome}</h3></div><div class="itens">${lista.map(linhaItem).join("")}</div>` : "";
   const g = (k) => its.filter((i) => (i.dados?.grupo || "") === k);
   moldura("inicio", `<div class="det-capa" style="background-image:url('${esc(caminho("img/chakras/serie-16x9.jpg"))}');border-radius:0 0 22px 22px"></div>
+    ${mostraSobre() ? `<a class="faixa-sobre" href="#/sobre"><img src="${esc(caminho(SOBRE_FOTO))}" alt=""><span>Conheça quem preparou esta jornada</span>${I.seta}</a>` : ""}
     <p class="eyebrow" style="margin:0">Um presente para você · ${ok} de ${n.length} concluídos</p><h1 class="tela-titulo">${TRILHA}</h1>
     <p class="tela-sub">Preparei este caminho com muito carinho para você conhecer os seus chakras e cultivar o seu equilíbrio. Sugiro começar pelas aulas e pelo guia, no seu ritmo. Depois, as meditações podem acompanhar o seu dia a dia. 💛</p>
     ${grupo("O caminho", g("caminho"))}${grupo("Meditações", g("meditacoes"))}
     ${grupo("Outros", its.filter((i) => !["caminho", "meditacoes"].includes(i.dados?.grupo)))}
     <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p>`, { voltar: "#/inicio", titulo: TRILHA });
+}
+
+function telaSobre() {
+  moldura("inicio", `<div class="sobre"><img class="sobre-foto" src="${esc(caminho(SOBRE_FOTO))}" alt="Thata">
+    <p class="eyebrow" style="margin:0;text-align:center">Vivências da Thata · Terapeuta Integrativa</p><h1 class="tela-titulo" style="text-align:center">Olá, eu sou a Thata</h1>
+    ${SOBRE_TEXTO.map((t) => `<p class="txt">${esc(t)}</p>`).join("")}
+    <p class="txt">Se em algum momento você sentir vontade de ir mais fundo, estou por aqui. 💛</p>
+    <a class="btn" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Olá, Thata! Aqui é ${S.perfil.nome}. Quero conhecer o acompanhamento individual das Vivências. 💛`)}">${ICONES.zap} Quero conhecer o acompanhamento individual</a>
+    <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p></div>`, { voltar: "#/inicio", titulo: "Quem sou eu" });
 }
 
 function telaJornada() {
@@ -510,7 +530,7 @@ function rotear() {
   const [, rota, a, b] = (location.hash || "#/inicio").split("/");
   ({
     inicio: telaInicio, jornada: telaJornada, biblioteca: telaBiblioteca, perfil: telaPerfil, senha: telaSenha, instalar: telaInstalar,
-    fase: () => telaFase(a), trilha: telaTrilha, item: () => telaItem(a), ler: () => telaLer(a),
+    fase: () => telaFase(a), trilha: telaTrilha, sobre: telaSobre, item: () => telaItem(a), ler: () => telaLer(a),
     diario: () => (a === "novo" ? telaNovoRegistro(b) : telaDiario()),
   }[rota] || telaInicio)();
 }
