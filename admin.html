@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="app/sobre.css?v=19">
 <style>
   .adm h2{font-family:var(--font-display);font-size:1.9rem;margin:18px 0 6px;font-weight:600}
   .lista{display:grid;gap:12px;margin-top:14px}
@@ -63,9 +64,11 @@
     <div id="v-lista">
       <h2>Minhas consulentes</h2>
       <button class="btn" id="b-nova" style="margin-top:10px">+ Nova consulente</button>
+      <button class="btn sec" id="b-presentes" style="margin-top:10px">🎁 Presentes</button>
       <div class="lista" id="lista"></div>
     </div>
     <div id="v-detalhe" hidden></div>
+    <div id="v-presentes" hidden></div>
   </section>
 </div>
 
@@ -107,7 +110,7 @@ async function iniciar() {
 
 /* ---------- Lista ---------- */
 async function listar() {
-  $("#v-detalhe").hidden = true; $("#v-lista").hidden = false;
+  $("#v-detalhe").hidden = true; $("#v-presentes").hidden = true; $("#v-lista").hidden = false;
   const [{ data: ps }, { data: fs }, { data: its }, { data: pr }] = await Promise.all([
     sb.from("perfis").select("*").eq("papel", "consulente").order("nome"),
     sb.from("fichas").select("consulente_id,fase,queixa,codigo_interno"),
@@ -173,7 +176,7 @@ async function copiar(t, bt) { try { await navigator.clipboard.writeText(t); con
 /* ---------- Detalhe ---------- */
 let atual = null;
 async function detalhe(id) {
-  $("#v-lista").hidden = true; const v = $("#v-detalhe"); v.hidden = false; v.innerHTML = '<p class="carregando">Carregando…</p>';
+  $("#v-lista").hidden = true; $("#v-presentes").hidden = true; const v = $("#v-detalhe"); v.hidden = false; v.innerHTML = '<p class="carregando">Carregando…</p>';
   const [{ data: p }, { data: f }, { data: its }, { data: pr }, { data: di }] = await Promise.all([
     sb.from("perfis").select("*").eq("id", id).single(),
     sb.from("fichas").select("*").eq("consulente_id", id).maybeSingle(),
@@ -347,6 +350,114 @@ function editar(it) {
     } catch (err) { $("#e-erro").textContent = err.message; $("#e-erro").hidden = false; bt.disabled = false; bt.textContent = "Salvar"; }
   };
   if (!dlg.open) dlg.showModal();
+}
+
+
+/* ---------- Presentes ---------- */
+const IMG_PRESETS = [
+  ["img/thata-presente.webp", "recorte", "Minha foto sem fundo"],
+  ["img/chakras/serie.jpg", "foto", "Capa da Jornada dos Chakras"],
+  ["img/thata.jpg", "foto", "Minha foto (retrato)"],
+];
+const DESTINOS = [["#/trilha", "Jornada dos Chakras"], ["#/sobre", "Quem sou eu"], ["#/jornada", "Minha jornada"], ["#/biblioteca", "Biblioteca"], ["#/diario", "Diário"], ["item", "Um conteúdo específico (pelo título)"], ["link", "Link externo"], ["", "Nenhum (só a mensagem)"]];
+const STATUS = { pendente: "ainda não viu", adiado: "deixou para depois", aberto: "abriu ✓" };
+const urlImg = (p) => (!p ? "" : /^https?:/.test(p) ? p : p.replace(/^\.\//, ""));
+const fmtMsg = (t, nome) => esc(String(t || "").replaceAll("{nome}", nome)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+
+$("#b-presentes").onclick = () => presentes();
+async function presentes() {
+  $("#v-lista").hidden = true; $("#v-detalhe").hidden = true; const v = $("#v-presentes"); v.hidden = false; v.innerHTML = '<p class="carregando">Carregando…</p>';
+  const [{ data: pz, error }, { data: ps }] = await Promise.all([
+    sb.from("presentes").select("*").order("criado_em", { ascending: false }),
+    sb.from("perfis").select("id,nome,usuario").eq("papel", "consulente"),
+  ]);
+  if (error) { v.innerHTML = `<button class="link" id="pz-voltar">← Voltar</button><p class="msg erro">${esc(error.message)}</p>`; $("#pz-voltar").onclick = listar; return; }
+  const nome = Object.fromEntries((ps || []).map((p) => [p.id, p.nome]));
+  const lotes = []; const idx = {};
+  (pz || []).forEach((p) => { if (!(p.lote in idx)) { idx[p.lote] = lotes.length; lotes.push({ ...p, pessoas: [] }); } lotes[idx[p.lote]].pessoas.push(p); });
+  v.innerHTML = `<button class="link" id="pz-voltar">← Todas as consulentes</button><h2>Presentes</h2>
+    <p style="margin:0;color:var(--cream-300);font-size:.9rem">Entregas especiais que aparecem com carinho na entrada do app. Quem tocar em “Ver depois” continua vendo um aviso sutil no Início até abrir.</p>
+    <button class="btn" id="pz-novo" style="margin-top:12px">+ Novo presente</button>
+    <div class="lista" style="margin-top:14px">${lotes.map((l, i) => {
+      const ab = l.pessoas.filter((p) => p.status === "aberto").length, ativo = l.pessoas.some((p) => p.ativo);
+      return `<div class="painel" style="margin-top:0"><div style="display:flex;gap:12px;align-items:center">${l.imagem ? `<img src="${esc(urlImg(l.imagem))}" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:12px;background:#F5F0E5">` : ""}
+        <div style="flex:1;min-width:0"><b style="display:block">${esc(l.titulo.replaceAll("{nome}", "[nome]"))}</b><small style="color:var(--cream-300)">${l.pessoas.length} ${l.pessoas.length > 1 ? "pessoas" : "pessoa"} · ${ab} ${ab === 1 ? "abriu" : "abriram"}${ativo ? "" : ' · <span class="pill off">desativado</span>'}</small></div></div>
+        <div class="acoes"><button class="btn peq sec" data-pz-ver="${i}">Quem recebeu</button><button class="btn peq sec" data-pz-prev="${i}">Ver prévia</button><button class="btn peq sec" data-pz-at="${i}">${ativo ? "Desativar" : "Reativar"}</button></div>
+        <div data-pz-lista="${i}" hidden>${l.pessoas.map((p) => `<div class="item" style="display:block"><b>${esc(nome[p.consulente_id] || "?")}</b> <small style="color:var(--cream-300)">· ${STATUS[p.status] || p.status}${p.aberto_em ? " em " + dataBR(p.aberto_em, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""}</small></div>`).join("")}</div></div>`;
+    }).join("") || '<p style="color:var(--cream-300);text-align:center">Nenhum presente ainda.</p>'}</div>`;
+  $("#pz-voltar").onclick = listar;
+  $("#pz-novo").onclick = () => novoPresente(ps || []);
+  v.querySelectorAll("[data-pz-ver]").forEach((b) => (b.onclick = () => { const d = v.querySelector(`[data-pz-lista="${b.dataset.pzVer}"]`); d.hidden = !d.hidden; }));
+  v.querySelectorAll("[data-pz-prev]").forEach((b) => (b.onclick = () => previaPresente(lotes[+b.dataset.pzPrev], "Ana")));
+  v.querySelectorAll("[data-pz-at]").forEach((b) => (b.onclick = async () => {
+    const l = lotes[+b.dataset.pzAt], ativo = l.pessoas.some((p) => p.ativo);
+    if (ativo && !confirm("Desativar este presente? Ele deixa de aparecer para quem ainda não abriu.")) return;
+    const { error: e } = await sb.from("presentes").update({ ativo: !ativo }).eq("lote", l.lote); if (e) return alert(e.message); presentes();
+  }));
+}
+
+function previaPresente(p, nome) {
+  const img = p.imagem ? (p.imagem_estilo === "recorte" ? `<div class="pr-arco"><img src="${esc(urlImg(p.imagem))}" alt=""></div>` : `<img class="pr-capa" src="${esc(urlImg(p.imagem))}" alt="">`) : "";
+  const el = document.createElement("div"); el.className = "presente-fundo";
+  el.innerHTML = `<div class="presente"><span class="pr-luzes" aria-hidden="true">${"<i></i>".repeat(9)}</span>${img}<p class="pr-ey">Um presente para você</p>
+    <h2>${fmtMsg(p.titulo, nome)}</h2><p>${fmtMsg(p.mensagem, nome)}</p><p class="pr-ass">Com carinho, Thata</p>
+    <button class="pr-abrir" type="button">${esc(p.botao || "Abrir meu presente")}</button><button class="pr-depois" type="button">Fechar prévia</button></div>`;
+  (dlg.open ? dlg : document.body).appendChild(el);
+  const x = () => el.remove(); el.querySelector(".pr-depois").onclick = x; el.querySelector(".pr-abrir").onclick = x; el.onclick = (e) => { if (e.target === el) x(); };
+}
+
+function novoPresente(ps) {
+  dlg.innerHTML = `<h3>Novo presente 🎁</h3><form class="form" id="f-pz">
+    <p class="secao-t" style="margin-top:0">Para quem</p>
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="pz-todos" style="width:auto"> Todas as consulentes</label>
+    <div id="pz-pessoas" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px">${ps.map((p) => `<label style="display:flex;gap:8px;align-items:center;font-size:.95rem"><input type="checkbox" value="${esc(p.id)}" style="width:auto"> ${esc(p.nome)}</label>`).join("")}</div>
+    <p class="secao-t">Imagem</p>
+    <select id="pz-img">${IMG_PRESETS.map(([v, e, n]) => `<option value="${esc(v)}" data-e="${e}">${esc(n)}</option>`).join("")}<option value="upload">Enviar outra imagem…</option><option value="">Sem imagem</option></select>
+    <div id="pz-up" hidden><input type="file" id="pz-arq" accept="image/jpeg,image/png,image/webp"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="pz-rec" style="width:auto"> É uma imagem sem fundo (aparece dentro do arco)</label></div>
+    <label>Título <input id="pz-tit" value="{nome}, preparei algo especial para você" required></label>
+    <label>Mensagem <textarea id="pz-msg" rows="5" required placeholder="Com todo o meu carinho, preparei..."></textarea></label>
+    <p style="margin:-6px 0 0;color:var(--cream-300);font-size:.8rem">{nome} vira o primeiro nome de cada pessoa. Use **assim** para destacar palavras.</p>
+    <label>Texto do botão <input id="pz-bt" value="Abrir meu presente" required></label>
+    <label>Ao abrir, levar para <select id="pz-dest">${DESTINOS.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}</select></label>
+    <label id="pz-extra" hidden><span id="pz-extra-t">Título do conteúdo</span> <input id="pz-extra-v"></label>
+    <p class="msg erro" id="pz-erro" hidden></p>
+    <div class="acoes"><button class="btn peq sec" type="button" id="pz-prev">Ver prévia</button></div>
+    <button class="btn" type="submit" id="pz-ok">Entregar presente</button><button class="link" type="button" id="pz-x">Cancelar</button></form>`;
+  const sel = () => [...dlg.querySelectorAll("#pz-pessoas input:checked")].map((i) => i.value);
+  $("#pz-todos").onchange = (e) => dlg.querySelectorAll("#pz-pessoas input").forEach((i) => (i.checked = e.target.checked));
+  $("#pz-img").onchange = () => ($("#pz-up").hidden = $("#pz-img").value !== "upload");
+  $("#pz-dest").onchange = () => { const d = $("#pz-dest").value; $("#pz-extra").hidden = !["item", "link"].includes(d); $("#pz-extra-t").textContent = d === "link" ? "Endereço (https://…)" : "Título do conteúdo (igual ao do app)"; };
+  $("#pz-x").onclick = () => dlg.close();
+  let urlLocal = "";
+  const montar = () => {
+    const o = $("#pz-img").selectedOptions[0], up = $("#pz-img").value === "upload", f = $("#pz-arq").files[0];
+    if (up && f) { if (urlLocal) URL.revokeObjectURL(urlLocal); urlLocal = URL.createObjectURL(f); }
+    const d = $("#pz-dest").value, ex = $("#pz-extra-v").value.trim();
+    return { titulo: $("#pz-tit").value.trim(), mensagem: $("#pz-msg").value.trim(), botao: $("#pz-bt").value.trim() || "Abrir meu presente",
+      imagem: up ? urlLocal : $("#pz-img").value || null, imagem_estilo: up ? ($("#pz-rec").checked ? "recorte" : "foto") : (o?.dataset.e || "foto"),
+      destino: d === "item" ? (ex ? "item:" + ex : null) : d === "link" ? (ex || null) : d || null };
+  };
+  $("#pz-prev").onclick = () => previaPresente(montar(), "Ana");
+  $("#f-pz").onsubmit = async (e) => {
+    e.preventDefault(); const bt = $("#pz-ok"); $("#pz-erro").hidden = true;
+    const quem = sel(); if (!quem.length) { $("#pz-erro").textContent = "Escolha ao menos uma pessoa."; $("#pz-erro").hidden = false; return; }
+    const r = montar();
+    if ($("#pz-dest").value === "link" && !/^https?:\/\//.test(r.destino || "")) { $("#pz-erro").textContent = "O link precisa começar com https://"; $("#pz-erro").hidden = false; return; }
+    if (!confirm(`Entregar este presente para ${quem.length} ${quem.length > 1 ? "pessoas" : "pessoa"}? Ele aparece na próxima vez que abrirem o app.`)) return;
+    bt.disabled = true; bt.textContent = "Entregando…";
+    try {
+      if ($("#pz-img").value === "upload") {
+        const f = $("#pz-arq").files[0]; if (!f) throw new Error("Escolha a imagem para enviar.");
+        const nomeArq = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${(f.name.split(".").pop() || "jpg").toLowerCase()}`;
+        const { error: eu } = await sb.storage.from("presentes").upload(nomeArq, f, { contentType: f.type }); if (eu) throw eu;
+        r.imagem = sb.storage.from("presentes").getPublicUrl(nomeArq).data.publicUrl;
+      }
+      const lote = crypto.randomUUID();
+      const { error: ei } = await sb.from("presentes").insert(quem.map((id) => ({ ...r, consulente_id: id, lote }))); if (ei) throw ei;
+      dlg.close(); presentes();
+    } catch (err) { $("#pz-erro").textContent = err.message; $("#pz-erro").hidden = false; bt.disabled = false; bt.textContent = "Entregar presente"; }
+  };
+  dlg.showModal();
 }
 
 sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") mostrar("login"); });

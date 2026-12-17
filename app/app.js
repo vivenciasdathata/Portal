@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "18";
+const VERSAO = "19";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -82,6 +82,7 @@ async function carregar() {
     sb.from("progresso").select("item_id,dia").eq("consulente_id", uid),
     sb.from("diario").select("*").eq("consulente_id", uid).order("criado_em", { ascending: false }),
   ]);
+  try { const { data: pz } = await sb.from("presentes").select("*").eq("consulente_id", uid).order("criado_em"); S.presentes = pz || []; } catch { S.presentes = []; }
   if (!p) { await sb.auth.signOut(); return telaLogin("Seu acesso ainda não está ativo. Fale com a Thata."); }
   if (p.papel === "admin") { location.href = "../admin.html"; return; }
   S.perfil = p; S.itens = itens || []; S.diario = di || [];
@@ -163,7 +164,7 @@ function telaInicio() {
       <div><p style="margin:0">${sauda},</p><h1><em>${esc(S.perfil.nome)}</em></h1><p>${atual ? `Fase ${atual.n} · ${esc(atual.nome)}` : "Sua jornada está sendo preparada"}</p></div></section>
     ${prox ? `<button class="destaque" id="b-prox">${prox.it.capa && prox.it.tipo !== "imagem" ? `<div class="capa" style="background-image:url('${esc(caminho(prox.it.capa))}')"></div>` : ""}<p class="rot">${esc(prox.extra || "Sua etapa de agora")}</p><h2>${esc(prox.it.titulo)}</h2>${prox.it.subtitulo ? `<p>${esc(prox.it.subtitulo)}</p>` : ""}<span class="ir">Continuar ${I.seta}</span></button>`
       : `<div class="vazio">Seus conteúdos aparecerão aqui assim que a Thata liberar. 💛</div>`}
-    ${cartaoTrilha()}
+    ${avisosPresente()}${cartaoTrilha()}
     ${enc ? `<div class="titulo-sec"><h3>Próximo encontro</h3></div>${linhaItem(enc)}` : ""}
     <div class="titulo-sec"><h3>Para você</h3></div>
     <div class="atalhos">
@@ -181,29 +182,57 @@ function telaInicio() {
   document.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.ir)));
 }
 
-/* Pop-up de presente — aparece uma vez por pessoa ao entrar; enquanto não aprovado, só no teste */
-const PRESENTE_LIBERADO = false;
-function mostrarPresente() {
-  if (!S.itens.some(ehTrilha) || !(PRESENTE_LIBERADO || S.perfil?.usuario === "teste")) return;
-  const chave = "presente-chakras-" + S.perfil.id, teste = S.perfil.usuario === "teste";
-  try { if (!teste && localStorage.getItem(chave)) return; } catch {}
+/* ---------------- Presentes (entregas especiais da Thata) ----------------
+   Configurados pelo painel (tabela "presentes"). pendente → pop-up na entrada; adiado → aviso sutil no Início; aberto → não aparece mais. */
+const primeiroNome = () => (S.perfil?.nome || "").trim().split(/\s+/)[0] || "";
+const comNome = (t) => String(t || "").replaceAll("{nome}", primeiroNome());
+const textoPresente = (t) => esc(comNome(t)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const presentesAbertos = () => (S.presentes || []).filter((p) => p.ativo !== false && p.status !== "aberto");
+function avisosPresente() {
+  const l = presentesAbertos().filter((p) => p.status === "adiado");
+  return l.map((p) => `<button class="pr-aviso" data-presente="${esc(p.id)}"><span class="pr-ic" aria-hidden="true">🎁</span><span class="tx"><b>Um presente está esperando por você</b><small>${esc(comNome(p.titulo))}</small></span>${I.seta}</button>`).join("");
+}
+function destinoPresente(p) {
+  const d = (p.destino || "").trim();
+  if (!d) return null;
+  if (d.startsWith("item:")) { const t = d.slice(5).trim().toLowerCase(); const it = S.itens.find((i) => (i.titulo || "").trim().toLowerCase() === t); return it ? "#/item/" + it.id : null; }
+  return d;
+}
+async function marcarPresente(p, st) {
+  p.status = st;
+  try { await sb.rpc("presente_marcar", { p_id: p.id, p_status: st }); } catch {}
+}
+function abrirPresente(p) {
   if (document.querySelector(".presente-fundo")) return;
+  const img = p.imagem ? (p.imagem_estilo === "recorte"
+    ? `<div class="pr-arco"><img src="${esc(caminho(p.imagem))}" alt=""></div>`
+    : `<img class="pr-capa" src="${esc(caminho(p.imagem))}" alt="">`) : "";
   const el = document.createElement("div"); el.className = "presente-fundo";
   el.innerHTML = `<div class="presente" role="dialog" aria-modal="true" aria-labelledby="pr-t">
-    <span class="pr-luzes" aria-hidden="true">${"<i></i>".repeat(9)}</span>
-    <div class="pr-arco"><img src="${esc(caminho("img/thata-presente.webp"))}" alt="Thata sorrindo"></div>
+    <span class="pr-luzes" aria-hidden="true">${"<i></i>".repeat(9)}</span>${img}
     <p class="pr-ey">Um presente para você</p>
-    <h2 id="pr-t">${esc((S.perfil.nome || "").split(" ")[0])}, preparei algo especial para você</h2>
-    <p>Com todo o meu carinho, preparei a <b>Jornada dos Chakras</b> como um presente para você: videoaulas, práticas guiadas e materiais para cultivar presença, autocuidado e conexão consigo, no seu ritmo.</p>
+    <h2 id="pr-t">${esc(comNome(p.titulo))}</h2>
+    <p>${textoPresente(p.mensagem)}</p>
     <p class="pr-ass">Com carinho, Thata</p>
-    <button class="pr-abrir" type="button">Abrir meu presente</button>
+    <button class="pr-abrir" type="button">${esc(p.botao || "Abrir meu presente")}</button>
     <button class="pr-depois" type="button">Ver depois</button></div>`;
   document.body.appendChild(el);
-  const fechar = (ir) => { try { localStorage.setItem(chave, "1"); } catch {} el.classList.add("sai"); setTimeout(() => el.remove(), 300); if (ir) location.hash = "#/trilha"; };
-  el.querySelector(".pr-abrir").onclick = () => fechar(true);
-  el.querySelector(".pr-depois").onclick = () => fechar(false);
-  el.onclick = (e) => { if (e.target === el) fechar(false); };
+  const fechar = () => { el.classList.add("sai"); setTimeout(() => el.remove(), 300); };
+  el.querySelector(".pr-abrir").onclick = async () => {
+    fechar(); await marcarPresente(p, "aberto");
+    const d = destinoPresente(p);
+    if (d && /^https?:/.test(d)) window.open(d, "_blank", "noopener");
+    else if (d) location.hash = d; else if (location.hash === "#/inicio") telaInicio();
+  };
+  const depois = async () => { fechar(); if (p.status === "pendente") await marcarPresente(p, "adiado"); if (location.hash === "#/inicio" || !location.hash) telaInicio(); };
+  el.querySelector(".pr-depois").onclick = depois;
+  el.onclick = (e) => { if (e.target === el) depois(); };
   setTimeout(() => el.querySelector(".pr-abrir").focus(), 50);
+}
+function mostrarPresente() {
+  document.querySelectorAll("[data-presente]").forEach((b) => (b.onclick = () => { const p = (S.presentes || []).find((x) => x.id === b.dataset.presente); if (p) abrirPresente(p); }));
+  const p = presentesAbertos().find((x) => x.status === "pendente");
+  if (p) abrirPresente(p);
 }
 
 function cartaoTrilha() {
