@@ -1,6 +1,6 @@
 // Vivências da Thata — app da consulente (navegação de app, mesma base de dados)
 import { sb, $, esc, emailDoUsuario, idYouTube, ICONES, ampliar, dataBR, WHATSAPP, FLOR } from "../comum.js?v=8";
-const VERSAO = "19";
+const VERSAO = "20";
 
 /* ---------------- Metodologia ---------------- */
 const MOSTRAR_DIMENSOES = false; // deixar para quando os conteúdos estiverem mais robustos
@@ -64,6 +64,9 @@ const SOBRE_LIBERADO = true;
 const SOBRE_FOTO = "img/thata.jpg";
 
 const mostraSobre = () => SOBRE_LIBERADO || S.perfil?.usuario === "teste";
+/* Mensagem de acolhimento no Início — enquanto não aprovada, aparece só para o usuário teste */
+const ACOLHIDA_LIBERADA = false;
+const mostraAcolhida = () => ACOLHIDA_LIBERADA || S.perfil?.usuario === "teste";
 const ehTrilha = (it) => it.secao === TRILHA;
 const doPercurso = () => S.itens.filter((i) => !ehTrilha(i));
 const rotFeito = (it, on) => ehTrilha(it) ? (on ? "Explorado" : "Marcar como explorado") : (on ? "Concluído" : "Marcar como concluído");
@@ -162,6 +165,7 @@ function telaInicio() {
   moldura("inicio", `
     <section class="boas"><div class="anel" role="img" aria-label="${pct}% da sua jornada concluída"><svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="38" fill="none" stroke="rgba(248,237,223,.12)" stroke-width="7"/><circle cx="44" cy="44" r="38" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/><defs><linearGradient id="g"><stop offset="0" stop-color="#4d6b45"/><stop offset="1" stop-color="#e6cc85"/></linearGradient></defs></svg><span class="pct">${pct}%</span></div>
       <div><p style="margin:0">${sauda},</p><h1><em>${esc(S.perfil.nome)}</em></h1><p>${atual ? `Fase ${atual.n} · ${esc(atual.nome)}` : "Sua jornada está sendo preparada"}</p></div></section>
+    ${mostraAcolhida() ? cartaoAcolhida() : ""}
     ${prox ? `<button class="destaque" id="b-prox">${prox.it.capa && prox.it.tipo !== "imagem" ? `<div class="capa" style="background-image:url('${esc(caminho(prox.it.capa))}')"></div>` : ""}<p class="rot">${esc(prox.extra || "Sua etapa de agora")}</p><h2>${esc(prox.it.titulo)}</h2>${prox.it.subtitulo ? `<p>${esc(prox.it.subtitulo)}</p>` : ""}<span class="ir">Continuar ${I.seta}</span></button>`
       : `<div class="vazio">Seus conteúdos aparecerão aqui assim que a Thata liberar. 💛</div>`}
     ${avisosPresente()}${cartaoTrilha()}
@@ -178,8 +182,47 @@ function telaInicio() {
     <p class="pilares-rodape">Consciência · Percepção · Intenção · Autonomia</p>`);
   $("#b-prox") && ($("#b-prox").onclick = () => (location.hash = "#/item/" + prox.it.id));
   $("#b-trilha") && ($("#b-trilha").onclick = () => (location.hash = "#/trilha"));
+  ligarAcolhida();
   mostrarPresente();
   document.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.ir)));
+}
+
+/* ---------------- Mensagem de acolhimento (Início) ----------------
+   Fixa na página (não é pop-up). Aberta na primeira visita; depois aparece recolhida, com opção de expandir. */
+const ACOLHIDA_CHAVE = "vt-acolhida-vista";
+let acolhidaEstado = null; // decidido uma vez por abertura do app; preserva o abrir/recolher entre telas
+function acolhidaAberta() {
+  if (acolhidaEstado === null) {
+    try { acolhidaEstado = !localStorage.getItem(ACOLHIDA_CHAVE + ":" + (S.perfil?.usuario || "")); } catch (e) { acolhidaEstado = true; }
+  }
+  return acolhidaEstado;
+}
+function cartaoAcolhida() {
+  const nome = primeiroNome();
+  const aberta = acolhidaAberta();
+  return `<section class="acolhida${aberta ? " aberta" : ""}" aria-label="Mensagem de boas-vindas da Thata">
+    <svg class="ac-folha" viewBox="0 0 120 160" aria-hidden="true"><path d="M60 156C58 110 62 60 60 6"/><path d="M60 40c-14 2-26 10-34 22M60 40c14 2 26 10 34 22M60 70c-18 2-32 12-40 26M60 70c18 2 32 12 40 26M60 102c-16 2-28 10-34 22M60 102c16 2 28 10 34 22"/></svg>
+    <p class="ac-eb"><span></span>Boas-vindas</p>
+    <h2>Que alegria ter você aqui${nome ? `, <em>${esc(nome)}</em>` : ""}!</h2>
+    <p>Criei este espaço com muito carinho para apoiar você em sua jornada de autoconhecimento e expansão da consciência.</p>
+    <div class="ac-mais" id="ac-mais">
+      <p>Aqui você encontrará práticas, reflexões, conhecimentos e ferramentas que poderão apoiar seu processo de transformação e contribuir para que você cultive cada vez mais autonomia em seu autocuidado.</p>
+      <p>Respeite seu tempo, acolha suas percepções e permita-se vivenciar cada experiência com presença e consciência.</p>
+      <p>Este espaço é seu. 💚</p>
+      <p class="ac-ass">Com carinho,<b>Thata</b></p>
+    </div>
+    <button class="ac-btn" id="ac-btn" type="button" aria-expanded="${aberta}" aria-controls="ac-mais">${aberta ? "Recolher mensagem" : "Ler mensagem completa"}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </section>`;
+}
+function ligarAcolhida() {
+  const b = $("#ac-btn"); if (!b) return;
+  acolhidaAberta();
+  try { localStorage.setItem(ACOLHIDA_CHAVE + ":" + (S.perfil?.usuario || ""), "1"); } catch (e) {}
+  b.onclick = () => {
+    const sec = b.closest(".acolhida"); const on = !sec.classList.contains("aberta"); acolhidaEstado = on;
+    sec.classList.toggle("aberta", on); b.setAttribute("aria-expanded", on);
+    b.firstChild.textContent = on ? "Recolher mensagem" : "Ler mensagem completa";
+  };
 }
 
 /* ---------------- Presentes (entregas especiais da Thata) ----------------
